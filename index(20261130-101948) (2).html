@@ -1,0 +1,2025 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>BloodBondhu - Digital Blood Bank & Donor Network</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Hind Siliguri & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Firebase v10 Compat SDKs (Ideal for standalone HTML & Android WebView APK) -->
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Hind Siliguri"', '"Inter"', 'sans-serif'],
+                        num: ['"Inter"', '"Hind Siliguri"', 'sans-serif']
+                    },
+                    colors: {
+                        crimson: {
+                            50: '#fff1f2',
+                            100: '#ffe4e6',
+                            200: '#fecdd3',
+                            500: '#f43f5e',
+                            600: '#e11d48',
+                            700: '#be123c',
+                            800: '#9f1239',
+                            900: '#881337',
+                            950: '#4c0519'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Hind Siliguri', 'Inter', sans-serif;
+            background-color: #f1f5f9;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        @keyframes pulseRing {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.38); }
+            50% { box-shadow: 0 0 0 8px rgba(225, 29, 72, 0); }
+        }
+        .pulse-cta { animation: pulseRing 2.4s infinite; }
+    </style>
+
+    <style>
+      .vip-certificate { min-height: 500px; }
+      @media print {
+        @page { size: A5 portrait; margin: 8mm; }
+        body * { visibility: hidden !important; }
+        #certificate-modal, #certificate-modal * { visibility: visible !important; }
+        #certificate-modal { position: static !important; display: block !important; inset: auto !important; padding: 0 !important; background: #fff !important; }
+        #certificate-modal > div { width: 100% !important; max-width: none !important; border: 0 !important; box-shadow: none !important; background: #fff !important; }
+        #certificate-card { margin: 0 !important; min-height: 175mm; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+        #certificate-modal button { display: none !important; }
+      }
+    </style>
+
+</head>
+<body class="text-slate-800 antialiased selection:bg-crimson-600 selection:text-white">
+
+    <!-- ===================================================================== -->
+    <!-- TOAST NOTIFICATION CONTAINER                                          -->
+    <!-- ===================================================================== -->
+    <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[120] flex flex-col gap-2 w-[92%] max-w-sm pointer-events-none"></div>
+
+    <!-- ===================================================================== -->
+    <!-- SCREEN 1: USER REGISTRATION & LOGIN SCREEN (DEFAULT ENTRY)            -->
+    <!-- ===================================================================== -->
+    <section id="auth-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-950 via-crimson-950 to-slate-900">
+        <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-200/80">
+            <!-- Top Brand Banner -->
+            <div class="bg-gradient-to-r from-crimson-700 via-crimson-600 to-rose-600 p-6 text-white text-center relative overflow-hidden">
+                <div class="absolute -top-10 -right-10 w-36 h-36 bg-white/10 rounded-full blur-2xl"></div>
+                <div class="absolute -bottom-10 -left-10 w-32 h-32 bg-amber-400/20 rounded-full blur-xl"></div>
+                <div class="relative z-10">
+                    <div class="w-16 h-16 mx-auto bg-white/15 backdrop-blur-md border border-white/30 rounded-2xl flex items-center justify-center shadow-lg mb-3">
+                        <svg class="w-9 h-9 text-amber-300" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+                        </svg>
+                    </div>
+                    <h1 class="text-2xl font-bold tracking-tight">রক্তবন্ধু <span class="text-amber-300">ভিআইপি</span></h1>
+                    <p class="text-xs text-rose-100 mt-1 font-medium">জরুরি রক্তের সন্ধান ও ডিজিটাল ডোনার নেটওয়ার্ক</p>
+                </div>
+            </div>
+
+            <!-- Auth Tabs -->
+            <div class="p-5 sm:p-6">
+                <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-2xl mb-5">
+                    <button type="button" id="tab-register-btn" onclick="switchAuthTab('register')" class="py-2.5 text-xs sm:text-sm font-bold rounded-xl bg-white text-crimson-700 shadow-sm transition-all">
+                        নতুন অ্যাকাউন্ট খুলুন
+                    </button>
+                    <button type="button" id="tab-login-btn" onclick="switchAuthTab('login')" class="py-2.5 text-xs sm:text-sm font-bold rounded-xl text-slate-600 hover:text-slate-900 transition-all">
+                        লগইন করুন
+                    </button>
+                </div>
+
+                <!-- REGISTRATION FORM -->
+                <form id="register-form" onsubmit="handleRegister(event)" class="space-y-3.5">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">আপনার পুরো নাম <span class="text-crimson-600">*</span></label>
+                        <input type="text" id="reg-name" required placeholder="যেমন: তানভীর আহমেদ" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-crimson-500 focus:bg-white">
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">জিমেইল (Gmail) <span class="text-crimson-600">*</span></label>
+                            <input type="email" id="reg-email" required placeholder="example@gmail.com" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-num focus:outline-none focus:border-crimson-500 focus:bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">মোবাইল নাম্বার <span class="text-crimson-600">*</span></label>
+                            <input type="tel" id="reg-phone" required placeholder="017XXXXXXXX" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-num focus:outline-none focus:border-crimson-500 focus:bg-white">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">গ্রাম / থানা / এলাকা <span class="text-crimson-600">*</span></label>
+                            <input type="text" id="reg-area" required placeholder="যেমন: সোনাডাঙ্গা, খুলনা" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-crimson-500 focus:bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">ব্লাড গ্রুপ <span class="text-crimson-600">*</span></label>
+                            <select id="reg-blood" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-crimson-700 font-num focus:outline-none focus:border-crimson-500 focus:bg-white">
+                                <option value="">গ্রুপ বাছাই করুন</option>
+                                <option value="A+">A+ (এ পজিটিভ)</option>
+                                <option value="A-">A- (এ নেগেটিভ)</option>
+                                <option value="B+">B+ (বি পজিটিভ)</option>
+                                <option value="B-">B- (বি নেগেটিভ)</option>
+                                <option value="O+">O+ (ও পজিটিভ)</option>
+                                <option value="O-">O- (ও নেগেটিভ)</option>
+                                <option value="AB+">AB+ (এবি পজিটিভ)</option>
+                                <option value="AB-">AB- (এবি নেগেটিভ)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">পাসওয়ার্ড দিন <span class="text-crimson-600">*</span></label>
+                        <input type="password" id="reg-password" required minlength="4" placeholder="কমপক্ষে ৪ সংখ্যার পাসওয়ার্ড" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-num focus:outline-none focus:border-crimson-500 focus:bg-white">
+                    </div>
+
+                    <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-crimson-600 to-rose-600 hover:from-crimson-700 hover:to-rose-700 text-white font-bold text-sm shadow-lg shadow-crimson-600/30 transition-all active:scale-[0.98] flex items-center justify-center gap-2 mt-2">
+                        <span>অ্যাকাউন্ট তৈরি করে প্রবেশ করুন</span>
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"/></svg>
+                    </button>
+                </form>
+
+                <!-- LOGIN FORM -->
+                <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4 hidden">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">জিমেইল (Gmail)</label>
+                        <input type="email" id="login-identifier" required placeholder="আপনার জিমেইল দিন" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-num focus:outline-none focus:border-crimson-500 focus:bg-white">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">পাসওয়ার্ড</label>
+                        <input type="password" id="login-password" required placeholder="আপনার পাসওয়ার্ড দিন" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-num focus:outline-none focus:border-crimson-500 focus:bg-white">
+                    </div>
+
+                    <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-crimson-600 to-rose-600 hover:from-crimson-700 hover:to-rose-700 text-white font-bold text-sm shadow-lg shadow-crimson-600/30 transition-all active:scale-[0.98] flex items-center justify-center gap-2">
+                        <span>লগইন করুন</span>
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9"/></svg>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SCREEN 2: MAIN APPLICATION (COMMUNITY USER + SECRET ADMIN MODE)       -->
+    <!-- ===================================================================== -->
+    <div id="main-app" class="hidden min-h-screen pb-24 max-w-2xl mx-auto bg-slate-50 shadow-xl border-x border-slate-200/70">
+
+        <!-- SECRET ADMIN MODE ACTIVE TOP BAR -->
+        <div id="admin-active-bar" class="hidden bg-gradient-to-r from-slate-950 via-amber-950 to-slate-950 text-amber-300 px-4 py-2.5 flex items-center justify-between border-b border-amber-500/30 sticky top-0 z-40">
+            <div class="flex items-center gap-2 text-xs font-bold">
+                <span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
+                <span>VIP অ্যাডমিন প্যানেল চালু আছে (শাহীন সরকার)</span>
+            </div>
+            <button onclick="exitAdminMode()" class="px-3 py-1 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 text-amber-200 text-[11px] font-bold border border-amber-400/30 transition">
+                লক / অ্যাডমিন মোড বন্ধ
+            </button>
+        </div>
+
+        <!-- TOP APP HEADER -->
+        <header class="bg-gradient-to-r from-crimson-700 via-crimson-600 to-rose-600 text-white px-4 pt-4 pb-5 rounded-b-3xl shadow-lg sticky top-0 z-30">
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 flex items-center justify-center shadow-inner shrink-0">
+                        <svg class="w-6 h-6 text-amber-300" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <h1 class="text-lg font-bold tracking-tight leading-none">রক্তবন্ধু <span class="text-amber-300">ভিআইপি</span></h1>
+                            <!-- Live Cloud Status Badge -->
+                            <button onclick="showCloudHelpModal()" id="cloud-status-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-200 border border-amber-300/40 flex items-center gap-1">
+                                <span class="w-1.5 h-1.5 rounded-full bg-amber-300 animate-pulse"></span>
+                                <span>সংযুক্ত হচ্ছে...</span>
+                            </button>
+                        </div>
+                        <p id="header-user-greeting" class="text-[11px] text-rose-100 mt-1 font-medium">স্বাগতম!</p>
+                    </div>
+                </div>
+
+                <!-- Right Header: Settings / Profile Button -->
+                <button onclick="openSettingsModal()" class="flex items-center gap-2 bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/25 px-3 py-2 rounded-2xl transition active:scale-95 shrink-0" title="প্রোফাইল ও সেটিংস">
+                    <div class="text-right">
+                        <div id="header-user-id" class="text-[10px] font-num font-bold text-amber-300 leading-none">RB-2026-0000</div>
+                        <div class="text-[10px] text-white/95 leading-tight mt-0.5">প্রোফাইল ও সেটিংস</div>
+                    </div>
+                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M10.343 3.94c.09-.542.56-.94 1.11-.94h1.093c.55 0 1.02.398 1.11.94l.149.894c.07.424.384.764.78.93.398.164.855.142 1.205-.108l.737-.527a1.125 1.125 0 011.45.12l.773.774c.39.389.44 1.002.12 1.45l-.527.737c-.25.35-.272.806-.107 1.204.165.397.505.71.93.78l.893.15c.543.09.94.56.94 1.109v1.094c0 .55-.397 1.02-.94 1.11l-.893.149c-.425.07-.765.383-.93.78-.165.398-.143.854.107 1.204l.527.738c.32.447.269 1.06-.12 1.45l-.774.773a1.125 1.125 0 01-1.449.12l-.738-.527c-.35-.25-.806-.272-1.203-.107-.397.165-.71.505-.781.929l-.149.894c-.09.542-.56.94-1.11.94h-1.094c-.55 0-1.019-.398-1.11-.94l-.148-.894c-.071-.424-.384-.764-.781-.93-.398-.164-.854-.142-1.204.108l-.738.527c-.447.32-1.06.269-1.45-.12l-.773-.774a1.125 1.125 0 01-.12-1.45l.527-.737c.25-.35.273-.806.108-1.204-.165-.397-.505-.71-.93-.78l-.894-.15c-.542-.09-.94-.56-.94-1.109v-1.094c0-.55.398-1.02.94-1.11l.894-.149c.424-.07.765-.383.93-.78.165-.398.143-.854-.107-1.204l-.527-.738a1.125 1.125 0 01.12-1.45l.773-.773a1.125 1.125 0 011.45-.12l.737.527c.35.25.807.272 1.204.107.397-.165.71-.505.78-.929l.15-.894z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- VIP EMERGENCY HELPLINE BANNER (SHAHIN SARKAR: 01410214951) -->
+        <div class="px-4 mt-4">
+            <div class="bg-gradient-to-r from-slate-900 via-slate-800 to-crimson-950 rounded-2xl p-3.5 text-white shadow-md border border-slate-700/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-crimson-600/30 border border-crimson-500/40 flex items-center justify-center shrink-0">
+                        <svg class="w-6 h-6 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 002.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 01-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 00-1.091-.852H4.5A2.25 2.25 0 002.25 4.5v2.25z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-crimson-600 text-white">জরুরি হেল্পলাইন</span>
+                            <span class="text-xs font-bold text-amber-300">শাহীন সরকার</span>
+                        </div>
+                        <p class="text-xs text-slate-300 mt-1">জরুরি প্রয়োজনে সরাসরি কল বা হোয়াটসঅ্যাপ করুন: <span class="font-num font-bold text-white">01410214951</span></p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <a href="tel:01410214951" class="flex-1 sm:flex-none px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition active:scale-95">
+                        <span>সরাসরি কল করুন</span>
+                    </a>
+                    <a href="https://wa.me/8801410214951?text=%E0%A6%86%E0%A6%B8%E0%A6%B8%E0%A6%BE%E0%A6%B2%E0%A6%BE%E0%A6%AE%E0%A7%81%20%E0%A6%86%E0%A6%B2%E0%A6%BE%E0%A6%87%E0%A6%95%E0%A7%81%E0%A6%AE%20%E0%A6%B6%E0%A6%BE%E0%A6%B9%E0%A7%80%E0%A6%A8%20%E0%A6%AD%E0%A6%BE%E0%A6%87%2C%20%E0%A6%9C%E0%A6%B0%E0%A7%81%E0%A6%B0%E0%A6%BF%20%E0%A6%B0%E0%A6%95%E0%A7%8D%E0%A6%A4%E0%A7%87%E0%A6%B0%20%E0%A6%AA%E0%A7%8D%E0%A6%B0%E0%A7%9F%E0%A7%8B%E0%A6%9C%E0%A6%A8%E0%A7%87%20%E0%A6%AF%E0%A7%8B%E0%A6%97%E0%A6%BE%E0%A6%AF%E0%A7%8B%E0%A6%97%20%E0%A6%95%E0%A6%B0%E0%A6%9B%E0%A6%BF%E0%A5%A4" target="_blank" class="flex-1 sm:flex-none px-3.5 py-2 rounded-xl bg-[#25D366] hover:bg-[#20bd5a] text-slate-950 text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm transition active:scale-95">
+                        <span>হোয়াটসঅ্যাপ করুন</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================================================================= -->
+        <!-- ADMIN PANEL NAVIGATION TABS (VISIBLE ONLY WHEN ADMIN IS UNLOCKED) -->
+        <!-- ================================================================= -->
+        <div id="admin-nav-tabs" class="hidden px-4 mt-4">
+            <div class="bg-slate-900 p-1.5 rounded-2xl grid grid-cols-4 gap-1.5 shadow-md">
+                <button onclick="switchAdminTab('donors')" id="admin-tab-donors" class="py-2.5 px-2 rounded-xl text-xs font-bold bg-amber-400 text-slate-950 transition">
+                    ডোনার তালিকা
+                </button>
+                <button onclick="switchAdminTab('requests')" id="admin-tab-requests" class="py-2.5 px-2 rounded-xl text-xs font-bold text-slate-300 hover:text-white transition relative">
+                    পেন্ডিং রিকোয়েস্ট
+                    <span id="pending-req-badge" class="hidden ml-1 px-1.5 py-0.2 rounded-full bg-crimson-600 text-white text-[10px] font-num">0</span>
+                </button>
+                <button onclick="switchAdminTab('users')" id="admin-tab-users" class="py-2.5 px-2 rounded-xl text-xs font-bold text-slate-300 hover:text-white transition">
+                    নিবন্ধিত ইউজার তালিকা
+                </button>
+                <button onclick="switchAdminTab('applications')" id="admin-tab-applications" class="hidden py-2.5 px-2 rounded-xl text-xs font-bold text-slate-300 hover:text-white transition">
+                    Admin আবেদন
+                </button>
+            </div>
+        </div>
+
+        <!-- ================================================================= -->
+        <!-- VIEW A: COMMUNITY DONOR FINDER & ADMIN DONOR MANAGEMENT           -->
+        <!-- ================================================================= -->
+        <main id="view-donors" class="px-4 mt-4 space-y-4">
+
+            <!-- KPI Summary Row -->
+            <div class="grid grid-cols-3 gap-2.5">
+                <div class="bg-white p-3 rounded-2xl border border-slate-200/80 shadow-xs text-center">
+                    <div class="text-[11px] font-semibold text-slate-500">মোট ডোনার</div>
+                    <div id="kpi-total-donors" class="text-xl font-extrabold text-slate-900 font-num mt-0.5">০</div>
+                </div>
+                <div class="bg-white p-3 rounded-2xl border border-emerald-200/80 shadow-xs text-center">
+                    <div class="text-[11px] font-semibold text-emerald-700">উপযুক্ত ডোনার</div>
+                    <div id="kpi-ready-donors" class="text-xl font-extrabold text-emerald-600 font-num mt-0.5">০</div>
+                </div>
+                <div class="bg-white p-3 rounded-2xl border border-rose-200/80 shadow-xs text-center">
+                    <div class="text-[11px] font-semibold text-crimson-700">মোট রক্তদান</div>
+                    <div id="kpi-total-donations" class="text-xl font-extrabold text-crimson-600 font-num mt-0.5">০</div>
+                </div>
+            </div>
+
+            <!-- Action Buttons Row -->
+            <div class="flex flex-wrap items-center gap-2">
+                <!-- Regular User: Apply as Donor -->
+                <button id="user-request-donor-btn" onclick="openRequestDonorModal()" class="flex-1 min-w-[200px] py-3 px-4 rounded-2xl bg-gradient-to-r from-crimson-600 to-rose-600 hover:from-crimson-700 hover:to-rose-700 text-white font-bold text-xs sm:text-sm shadow-md shadow-crimson-600/20 flex items-center justify-center gap-2 transition active:scale-[0.98] pulse-cta">
+                    <svg class="w-4 h-4 text-amber-300 shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+                    <span id="user-request-btn-label">রক্তদাতা হিসেবে আবেদন করুন</span>
+                </button>
+
+                <!-- Admin Mode: + Add Donor & Excel Backup -->
+                <button id="admin-add-donor-btn" onclick="openDonorFormModal()" class="hidden flex-1 py-3 px-4 rounded-2xl bg-slate-900 hover:bg-slate-800 text-amber-300 font-bold text-xs sm:text-sm shadow-md flex items-center justify-center gap-1.5 transition active:scale-[0.98]">
+                    <span>+ নতুন ডোনার যোগ করুন</span>
+                </button>
+                <button id="admin-export-csv-btn" onclick="exportDonorsCSV()" class="hidden py-3 px-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md flex items-center justify-center gap-1.5 transition active:scale-[0.98]">
+                    <span>এক্সেল ব্যাকআপ (CSV)</span>
+                </button>
+
+                <!-- Emergency Blood Post Generator Button (Available to everyone) -->
+                <button onclick="openEmergencyPostModal()" class="py-3 px-3.5 rounded-2xl bg-white hover:bg-rose-50 text-crimson-700 border border-rose-200 font-bold text-xs shadow-2xs flex items-center justify-center gap-1.5 transition active:scale-[0.98]">
+                    <svg class="w-4 h-4 text-crimson-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.34 15.84c-.688-.06-1.386-.09-2.09-.09H7.5a4.5 4.5 0 110-9h.75c.704 0 1.402-.03 2.09-.09m0 9.18c.253.962.584 1.892.985 2.783.247.55.06 1.21-.463 1.511l-.657.38c-.551.318-1.26.117-1.527-.461a20.845 20.845 0 01-1.44-4.282m3.102.069a18.03 18.03 0 01-.59-4.59c0-1.586.205-3.124.59-4.59m0 9.18a23.848 23.848 0 018.835 2.535M10.34 6.66a23.847 23.847 0 008.835-2.535m0 0A23.74 23.74 0 0018.795 3m.38 1.125a23.91 23.91 0 011.014 5.395m-1.014 8.855c-.118.38-.245.754-.38 1.125m.38-1.125a23.91 23.91 0 001.014-5.395m0-3.46c.495.413.811 1.035.811 1.73 0 .695-.316 1.317-.811 1.73m0-3.46a24.347 24.347 0 010 3.46"/></svg>
+                    <span>জরুরি রক্তের পোস্ট তৈরি</span>
+                </button>
+            </div>
+
+            <!-- Search & Blood Group Filter Box -->
+            <div class="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-xs space-y-3">
+                <div class="relative">
+                    <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/></svg>
+                    <input type="text" id="search-input" oninput="renderDonorList()" placeholder="ডোনারের নাম, গ্রাম/থানা/এলাকা বা মোবাইল নাম্বার লিখুন..." class="w-full pl-10 pr-9 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-crimson-500 focus:bg-white">
+                    <button id="clear-search-btn" onclick="clearSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs font-bold">
+                        মুছুন
+                    </button>
+                </div>
+
+                <!-- Blood Group Filter Pills -->
+                <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5" id="blood-filter-pills"></div>
+
+                <!-- Ready Donors Toggle -->
+                <div class="flex items-center justify-between pt-1.5 border-t border-slate-100">
+                    <label class="flex items-center gap-2 cursor-pointer select-none">
+                        <input type="checkbox" id="ready-only-checkbox" onchange="renderDonorList()" class="w-4 h-4 accent-crimson-600 rounded">
+                        <span class="text-xs font-bold text-slate-700">শুধুমাত্র উপযুক্ত ডোনার (৯০+ দিন)</span>
+                    </label>
+                    <span id="filtered-count-label" class="text-[11px] font-bold text-slate-500 font-num">০ জন ডোনার</span>
+                </div>
+            </div>
+
+            <!-- Donor Cards List -->
+            <div id="donor-cards-container" class="space-y-3"></div>
+        </main>
+
+        <!-- ================================================================= -->
+        <!-- VIEW B: ADMIN TAB - PENDING DONOR REQUESTS                        -->
+        <!-- ================================================================= -->
+        <section id="view-requests" class="hidden px-4 mt-4 space-y-3">
+            <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 text-xs text-amber-900 leading-relaxed">
+                ইউজাররা রক্তদাতা হওয়ার জন্য যেসব আবেদন পাঠিয়েছেন তা এখানে দেখা যাচ্ছে। <strong>অ্যাপ্রুভ করুন</strong> বাটনে চাপ দিলেই ডোনারটি সাথে সাথে মূল তালিকায় যুক্ত হয়ে যাবে এবং সব ইউজার দেখতে পাবে।
+            </div>
+            <div id="admin-requests-container" class="space-y-3"></div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- VIEW C: ADMIN TAB - REGISTERED APP USERS                          -->
+        <!-- ================================================================= -->
+        <section id="view-users" class="hidden px-4 mt-4 space-y-3">
+            <div class="bg-white p-3.5 rounded-2xl border border-slate-200/80 flex items-center justify-between">
+                <div>
+                    <h2 class="text-sm font-bold text-slate-800">নিবন্ধিত ইউজার তালিকা</h2>
+                    <p class="text-[11px] text-slate-500">যারা অ্যাকাউন্ট তৈরি করে অ্যাপটি ব্যবহার করছেন</p>
+                </div>
+                <span id="total-users-badge" class="px-3 py-1 rounded-full bg-slate-900 text-amber-300 text-xs font-num font-bold">০ জন</span>
+            </div>
+            <div id="admin-users-container" class="space-y-2.5"></div>
+        </section>
+        <section id="view-applications" class="hidden px-4 mt-4 space-y-3">
+            <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 text-xs text-amber-900">শুধু Super Admin আবেদন অনুমোদন বা বাতিল করতে পারবেন। অনুমোদিত Admin-কে পরে এখান থেকেই নিষ্ক্রিয় করা যাবে।</div>
+            <div id="admin-applications-container" class="space-y-2.5"></div>
+        </section>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 1: USER PROFILE, SETTINGS & SECRET ADMIN ACCESS (PIN: 214951)   -->
+    <!-- ===================================================================== -->
+    <div id="settings-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-950/70 backdrop-blur-xs p-0 sm:p-4">
+        <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden">
+            <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+                <h3 class="text-base font-bold">ইউজার প্রোফাইল ও সেটিংস</h3>
+                <button onclick="closeSettingsModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white font-bold">✕</button>
+            </div>
+
+            <div class="p-5 space-y-4 max-h-[82vh] overflow-y-auto">
+                <!-- User ID Card -->
+                <div class="bg-gradient-to-br from-crimson-700 to-slate-900 rounded-2xl p-4 text-white shadow-md">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <span class="text-[10px] uppercase tracking-wider text-rose-200 font-bold">আপনার ইউজার আইডি (User ID)</span>
+                            <div class="flex items-center gap-2 mt-0.5">
+                                <span id="profile-user-id" class="text-lg font-extrabold font-num text-amber-300 tracking-wide">RB-2026-0000</span>
+                                <button onclick="copyUserId()" class="px-2.5 py-0.5 rounded-md bg-white/15 hover:bg-white/25 text-[10px] font-bold">
+                                    কপি করুন
+                                </button>
+                            </div>
+                        </div>
+                        <div class="w-12 h-12 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center font-num font-extrabold text-lg text-amber-300" id="profile-blood-badge">
+                            O+
+                        </div>
+                    </div>
+
+                    <div class="mt-3 pt-3 border-t border-white/15 grid grid-cols-2 gap-2.5 text-xs">
+                        <div>
+                            <span class="text-rose-200 text-[10px] block">নাম</span>
+                            <span id="profile-name" class="font-bold">--</span>
+                        </div>
+                        <div>
+                            <span class="text-rose-200 text-[10px] block">মোবাইল</span>
+                            <span id="profile-phone" class="font-num font-bold">--</span>
+                        </div>
+                        <div>
+                            <span class="text-rose-200 text-[10px] block">জিমেইল</span>
+                            <span id="profile-email" class="font-num text-[11px] truncate block">--</span>
+                        </div>
+                        <div>
+                            <span class="text-rose-200 text-[10px] block">এলাকা / গ্রাম</span>
+                            <span id="profile-area" class="font-bold">--</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Logout Button -->
+                <button onclick="logoutUser()" class="w-full py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-crimson-700 font-bold text-xs border border-rose-200 transition">
+                    অ্যাকাউন্ট লগআউট করুন
+                </button>
+
+                <!-- ADMIN APPLICATION: same logged-in account, no separate admin password -->
+                <div class="pt-3 border-t border-slate-200 space-y-2">
+                    <h4 class="text-xs font-extrabold text-slate-800">Admin হওয়ার আবেদন</h4>
+                    <p id="admin-application-status" class="text-[11px] text-slate-500">Admin হিসেবে কাজ করতে চাইলে আবেদন পাঠান। Super Admin অনুমোদন দিলে এই একই অ্যাকাউন্টে Admin সুবিধা চালু হবে।</p>
+                    <textarea id="admin-application-reason" rows="2" maxlength="500" placeholder="কেন Admin হতে চান? (ঐচ্ছিক)" class="w-full border border-slate-200 rounded-xl p-3 text-xs outline-none focus:border-crimson-500"></textarea>
+                    <button id="admin-application-submit" onclick="submitAdminApplication()" class="w-full py-2.5 rounded-xl bg-crimson-600 text-white font-bold text-xs">Admin আবেদন পাঠান</button>
+                </div>
+
+                <!-- ADMIN PANEL ENTRY -->
+                <div class="pt-3 border-t border-slate-200">
+                    <button onclick="checkAndActivateAdmin()" class="w-full py-3 px-4 rounded-2xl bg-slate-900 hover:bg-slate-800 text-amber-300 font-bold text-xs flex items-center justify-between shadow-sm transition">
+                        <span>অ্যাডমিন প্যানেল প্রবেশ</span>
+                        <span class="text-[11px] text-slate-400">শুধু অ্যাডমিন অ্যাকাউন্টের জন্য</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 2: USER "BECOME A DONOR" REQUEST MODAL                          -->
+    <!-- ===================================================================== -->
+    <div id="request-donor-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-950/70 backdrop-blur-xs p-0 sm:p-4">
+        <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden">
+            <div class="bg-gradient-to-r from-crimson-600 to-rose-600 text-white px-5 py-4 flex items-center justify-between">
+                <h3 class="text-base font-bold">রক্তদাতা হিসেবে আবেদন ফর্ম</h3>
+                <button onclick="closeRequestDonorModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center font-bold">✕</button>
+            </div>
+
+            <form onsubmit="submitDonorRequest(event)" class="p-5 space-y-3 max-h-[82vh] overflow-y-auto">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">ডোনারের নাম *</label>
+                        <input type="text" id="req-donor-name" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">মোবাইল নাম্বার *</label>
+                        <input type="tel" id="req-donor-phone" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-num">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">বাসা / ঠিকানা / এলাকা *</label>
+                        <input type="text" id="req-donor-area" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">ব্লাড গ্রুপ *</label>
+                        <select id="req-donor-blood" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-crimson-700 font-num">
+                            <option value="A+">A+</option>
+                            <option value="A-">A-</option>
+                            <option value="B+">B+</option>
+                            <option value="B-">B-</option>
+                            <option value="O+">O+</option>
+                            <option value="O-">O-</option>
+                            <option value="AB+">AB+</option>
+                            <option value="AB-">AB-</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">বিকল্প নাম্বার (ঐচ্ছিক)</label>
+                    <input type="tel" id="req-donor-alt" placeholder="জরুরি বিকল্প নাম্বার" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-num">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">সর্বশেষ রক্তদানের তারিখ</label>
+                        <input type="date" id="req-donor-lastdate" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-num">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">মোট কতবার রক্ত দিয়েছেন?</label>
+                        <input type="number" id="req-donor-count" min="0" value="0" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-num">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">মেডিকেল নোট / স্বাস্থ্য তথ্য (ঐচ্ছিক)</label>
+                    <input type="text" id="req-donor-note" placeholder="যেমন: ওজন ৬২ কেজি, সম্পূর্ণ সুস্থ" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                </div>
+
+                <button type="submit" class="w-full py-3 rounded-xl bg-crimson-600 hover:bg-crimson-700 text-white font-bold text-sm shadow-md transition">
+                    আবেদন জমা দিন
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 3: ADMIN ADD / EDIT DONOR MODAL                                 -->
+    <!-- ===================================================================== -->
+    <div id="donor-form-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-950/70 backdrop-blur-xs p-0 sm:p-4">
+        <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden">
+            <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+                <h3 id="donor-modal-title" class="text-base font-bold text-amber-300">নতুন ডোনার যোগ করুন</h3>
+                <button onclick="closeDonorFormModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center font-bold">✕</button>
+            </div>
+
+            <form onsubmit="saveAdminDonor(event)" class="p-5 space-y-3 max-h-[82vh] overflow-y-auto">
+                <input type="hidden" id="edit-donor-id">
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">১. ডোনারের নাম *</label>
+                    <input type="text" id="form-donor-name" required placeholder="পূর্ণ নাম লিখুন" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">২. মোবাইল নাম্বার *</label>
+                        <input type="tel" id="form-donor-phone" required placeholder="017XXXXXXXX" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-num">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">৪. ব্লাড গ্রুপ *</label>
+                        <select id="form-donor-blood" required class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-crimson-700 font-num">
+                            <option value="A+">A+</option>
+                            <option value="A-">A-</option>
+                            <option value="B+">B+</option>
+                            <option value="B-">B-</option>
+                            <option value="O+">O+</option>
+                            <option value="O-">O-</option>
+                            <option value="AB+">AB+</option>
+                            <option value="AB-">AB-</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">৩. বাসা / ঠিকানা *</label>
+                    <input type="text" id="form-donor-area" required placeholder="যেমন: সোনাডাঙ্গা, খুলনা" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">৫. বিকল্প নাম্বার (ঐচ্ছিক)</label>
+                    <input type="tel" id="form-donor-alt" placeholder="বিকল্প ফোন নাম্বার" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-num">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">সর্বশেষ রক্তদানের তারিখ</label>
+                        <input type="date" id="form-donor-lastdate" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-num">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">মোট কতবার রক্ত দিয়েছেন</label>
+                        <input type="number" id="form-donor-count" min="0" value="0" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-num">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">মেডিকেল নোট (ঐচ্ছিক)</label>
+                    <input type="text" id="form-donor-note" placeholder="যেমন: নিয়মিত ডোনার" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                </div>
+
+                <button type="submit" class="w-full py-3 rounded-xl bg-crimson-600 hover:bg-crimson-700 text-white font-bold text-sm shadow-md transition">
+                    সংরক্ষণ করুন
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 4: EMERGENCY BLOOD REQUEST POST GENERATOR                       -->
+    <!-- ===================================================================== -->
+    <div id="emergency-post-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-950/70 backdrop-blur-xs p-0 sm:p-4">
+        <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden">
+            <div class="bg-crimson-700 text-white px-5 py-4 flex items-center justify-between">
+                <h3 class="text-base font-bold">জরুরি রক্তের পোস্ট তৈরি করুন</h3>
+                <button onclick="closeEmergencyPostModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center font-bold">✕</button>
+            </div>
+            <div class="p-5 space-y-3 max-h-[82vh] overflow-y-auto">
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">প্রয়োজনীয় গ্রুপ</label>
+                        <select id="post-blood" oninput="updateEmergencyPostPreview()" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-crimson-700 font-num">
+                            <option value="O+">O+</option>
+                            <option value="A+">A+</option>
+                            <option value="B+">B+</option>
+                            <option value="AB+">AB+</option>
+                            <option value="O-">O-</option>
+                            <option value="A-">A-</option>
+                            <option value="B-">B-</option>
+                            <option value="AB-">AB-</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">কত ব্যাগ প্রয়োজন</label>
+                        <input type="text" id="post-bags" oninput="updateEmergencyPostPreview()" value="১ ব্যাগ" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">হাসপাতালের নাম ও ঠিকানা</label>
+                    <input type="text" id="post-hospital" oninput="updateEmergencyPostPreview()" placeholder="যেমন: খুলনা মেডিকেল কলেজ হাসপাতাল" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">রোগীর সমস্যা</label>
+                        <input type="text" id="post-reason" oninput="updateEmergencyPostPreview()" placeholder="যেমন: অপারেশন / ডেলিভারি" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">যোগাযোগের নাম্বার</label>
+                        <input type="tel" id="post-contact" oninput="updateEmergencyPostPreview()" value="01410214951" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-num">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">তৈরিকৃত পোস্ট প্রিভিউ:</label>
+                    <textarea id="post-output-preview" rows="7" readonly class="w-full p-3 bg-rose-50/70 border border-rose-200 rounded-xl text-xs text-slate-800 leading-relaxed"></textarea>
+                </div>
+
+                <button onclick="copyEmergencyPost()" class="w-full py-3 rounded-xl bg-crimson-600 hover:bg-crimson-700 text-white font-bold text-sm shadow-md">
+                    পোস্ট কপি করুন (Facebook / WhatsApp)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 5: VIP DONOR APPRECIATION CERTIFICATE                           -->
+    <!-- ===================================================================== -->
+    <div id="certificate-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-sm p-3 sm:p-4">
+        <div class="w-full max-w-md overflow-hidden rounded-2xl border border-amber-400/50 bg-[#071426] shadow-2xl">
+            <div id="certificate-card" class="vip-certificate relative m-2.5 overflow-hidden rounded-xl border border-amber-400/70 bg-gradient-to-br from-[#0b1b31] via-[#10243a] to-[#071426] px-5 py-6 text-center text-white">
+                <div class="pointer-events-none absolute -right-16 -top-16 h-44 w-44 rounded-full border border-amber-300/10"></div>
+                <div class="pointer-events-none absolute -bottom-20 -left-16 h-48 w-48 rounded-full border border-amber-300/10"></div>
+                <div class="relative">
+                    <div class="mx-auto mb-2 flex h-11 w-11 items-center justify-center rounded-full border border-amber-300/70 bg-amber-300/10 text-amber-300 shadow-lg">
+                        <svg class="h-6 w-6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <path d="M12 2.5 14.9 8l6.1.9-4.4 4.3 1 6.1-5.6-2.9-5.6 2.9 1.1-6.1L3 8.9 9.1 8 12 2.5z"/>
+                        </svg>
+                    </div>
+                    <div class="text-[10px] font-bold uppercase tracking-[0.24em] text-amber-300">BLOODBONDHU VIP</div>
+                    <h4 class="mt-1 text-lg font-bold tracking-wide text-white">রক্তদানের সম্মাননা সনদ</h4>
+                    <div class="mx-auto mt-3 h-px w-24 bg-gradient-to-r from-transparent via-amber-300 to-transparent"></div>
+                    <p class="mt-4 text-[11px] tracking-wide text-slate-300">গর্বিত রক্তদাতা</p>
+                    <h3 id="cert-donor-name" class="mt-1 break-words text-2xl font-bold text-amber-200">ডোনারের নাম</h3>
+                    <div class="mt-3 flex flex-wrap items-center justify-center gap-3">
+                        <div class="rounded-lg border border-amber-300/60 bg-amber-300/10 px-4 py-1.5">
+                            <div class="text-[9px] tracking-wider text-slate-300">ব্লাড গ্রুপ</div>
+                            <div id="cert-donor-blood" class="font-num text-xl font-extrabold text-amber-300">O+</div>
+                        </div>
+                        <div class="rounded-lg border border-amber-300/60 bg-amber-300/10 px-4 py-1.5">
+                            <div class="text-[9px] tracking-wider text-slate-300">মোট রক্তদান</div>
+                            <div id="cert-donor-count" class="text-sm font-bold text-amber-200">৫ বার</div>
+                        </div>
+                    </div>
+                    <p class="mt-4 text-xs leading-6 text-slate-200">
+                        মানবতার সেবায় স্বেচ্ছায় রক্তদান করে অমূল্য প্রাণ বাঁচাতে অবদান রাখায়
+                        <strong class="text-amber-200">রক্তবন্ধু ভিআইপি ব্লাড ব্যাংক</strong>-এর পক্ষ থেকে আন্তরিক কৃতজ্ঞতা ও অভিনন্দন।
+                    </p>
+                    <p class="mt-4 border-y border-amber-300/20 py-2 text-[11px] leading-5 text-amber-200">
+                        রক্ত দিন, জীবন বাঁচান—আপনার এক ফোঁটা রক্তই হতে পারে কারও নতুন জীবনের আশা।
+                    </p>
+                    <div class="mt-5 flex items-end justify-between gap-3 text-left">
+                        <div class="text-left">
+                            <div class="text-[9px] text-slate-400">ইস্যু তারিখ</div>
+                            <div id="cert-issued-date" class="mt-0.5 text-[11px] font-semibold text-slate-200">৩০ নভেম্বর ২০২৬</div>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-[9px] text-slate-400">ISSUED BY</div>
+                            <div class="mt-0.5 text-[11px] font-medium text-amber-200/90">শাহীন সরকার</div>
+                        </div>
+                    </div>
+                    <div class="mt-4 border-t border-amber-300/20 pt-2 text-center">
+                        <div class="text-[9px] tracking-wider text-slate-400">CERTIFICATE ID</div>
+                        <div id="cert-certificate-id" class="mt-0.5 font-num text-[10px] font-semibold tracking-widest text-amber-300">RB-CERTIFICATE</div>
+                    </div>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2 px-3 pb-3">
+                <button onclick="downloadCertificatePDF()" class="rounded-xl bg-amber-400 py-2.5 text-xs font-bold text-slate-950">PDF / প্রিন্ট</button>
+                <button onclick="saveCertificateImage()" class="rounded-xl bg-sky-500 py-2.5 text-xs font-bold text-white">PNG ছবি সেভ</button>
+                <button id="cert-share-wa-btn" class="rounded-xl bg-[#25D366] py-2.5 text-xs font-bold text-slate-950">হোয়াটসঅ্যাপে পাঠান</button>
+                <button onclick="closeCertificateModal()" class="rounded-xl bg-white/10 px-4 py-2.5 text-xs font-bold text-white">বন্ধ করুন</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 6: CLOUD STATUS & FIRESTORE RULES TROUBLESHOOTING GUIDE         -->
+    <!-- ===================================================================== -->
+    <div id="cloud-help-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-xs p-4">
+        <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden">
+            <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+                <h3 class="text-sm font-bold text-amber-300">Firebase ক্লাউড স্ট্যাটাস ও নির্দেশিকা</h3>
+                <button onclick="closeCloudHelpModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center font-bold">✕</button>
+            </div>
+            <div class="p-5 space-y-3 text-xs text-slate-700 leading-relaxed">
+                <p>আপনার প্রজেক্ট ID (<strong class="font-num text-crimson-700">shahin-fd750</strong>) স্থায়ীভাবে অ্যাপের সাথে যুক্ত করা হয়েছে।</p>
+                <div id="cloud-troubleshooting-box" class="bg-amber-50 border border-amber-200 p-3 rounded-2xl space-y-1.5">
+                    <p class="font-bold text-amber-950">যদি "অফলাইন/রুলস চেক করুন" দেখায়:</p>
+                    <p>১. Firebase Console-এ গিয়ে বাম পাশ থেকে <strong>Build &gt; Firestore Database</strong> ওপেন করুন।</p>
+                    <p>২. Database তৈরি না থাকলে Firestore Database তৈরি করুন। Test Mode-এর খোলা Rules স্থায়ীভাবে ব্যবহার করবেন না।</p>
+                    <p>৩. <strong>Rules</strong> ট্যাবে গিয়ে এই অ্যাপের জন্য দেওয়া নিরাপদ <code class="bg-white px-1 rounded font-num">firestore.rules</code> ফাইলের নিয়ম বসিয়ে Publish করুন।</p>
+                    <p class="font-bold text-rose-700">সতর্কতা: <code>allow read, write: if true;</code> কখনো Publish করবেন না—এতে ডেটা অননুমোদিতভাবে পড়া বা বদলানো যেতে পারে।</p>
+                </div>
+                <button onclick="closeCloudHelpModal()" class="w-full py-2.5 rounded-xl bg-slate-900 text-white font-bold">বুঝেছি</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- JAVASCRIPT APPLICATION LOGIC                                          -->
+    <!-- ===================================================================== -->
+    <script>
+        // =================================================================
+        // 1. PERMANENT HARDCODED FIREBASE CONFIGURATION (SHAHIN-FD750)
+        // =================================================================
+        const firebaseConfig = {
+            apiKey: "AIzaSyB1vziVd6jw0wXZUcfuRqEpni_-cS3LhF4",
+            authDomain: "shahin-fd750.firebaseapp.com",
+            projectId: "shahin-fd750",
+            storageBucket: "shahin-fd750.firebasestorage.app",
+            messagingSenderId: "535895025577",
+            appId: "1:535895025577:web:26dc3d544c66ffdc39c6b8",
+            measurementId: "G-PE4W6V42WZ"
+        };
+
+        // Initialize Firebase immediately on app startup
+        // Initialize Firebase immediately on app startup
+        let db = null;
+        let auth = null;
+        try {
+            if (!firebase.apps.length) {
+                firebase.initializeApp(firebaseConfig);
+            }
+            db = firebase.firestore();
+            auth = firebase.auth();
+        } catch (err) {
+            console.error("Firebase init error:", err);
+        }
+
+        // =================================================================
+        // 2. CONSTANTS & APPLICATION STATE
+        // =================================================================
+        // Fixed owner accounts: Super Admin controls admin approvals; Main Admin manages app operations.
+        const SUPER_ADMIN_EMAILS = ['fmzsarkar51@gmail.com', 'mdshahinsorkar73@gmail.com'];
+        const MAIN_ADMIN_EMAILS = [];
+        const ADMIN_EMAILS = [...SUPER_ADMIN_EMAILS]; // compatibility
+        const BLOOD_GROUPS = ['সব', 'A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'];
+
+        const STORAGE_KEYS = {
+            CURRENT_USER: 'rb_vip_prod_current_user',
+            USERS: 'rb_vip_prod_users',
+            DONORS: 'rb_vip_prod_donors',
+            REQUESTS: 'rb_vip_prod_requests'
+        };
+
+        let currentUser = null;
+        let isAdminMode = false;
+        let isSuperAdmin = false;
+        let isMainAdmin = false;
+        let isApprovedAdmin = false;
+        let roleUnsubscribe = null;
+        let applicationUnsubscribe = null;
+        let adminRoleUnsubscribe = null;
+        let selectedBloodFilter = 'সব';
+
+        let usersList = [];
+        let donorsList = [];
+        let requestsList = [];
+
+        // Initial Bengali Sample Donors (used only when both local & cloud are completely empty)
+        const DEFAULT_DONORS = [
+            {
+                id: 'dn_101',
+                name: 'তানভীর আহমেদ',
+                phone: '01711223344',
+                area: 'সোনাডাঙ্গা আবাসিক, খুলনা',
+                bloodGroup: 'O+',
+                altPhone: '01911223344',
+                lastDonationDate: getDateDaysAgo(115),
+                totalDonations: 6,
+                note: 'যেকোনো জরুরি প্রয়োজনে কল করবেন'
+            },
+            {
+                id: 'dn_102',
+                name: 'সাব্বির হোসেন রনি',
+                phone: '01819445566',
+                area: 'দৌলতপুর, খুলনা',
+                bloodGroup: 'A+',
+                altPhone: '01619445566',
+                lastDonationDate: getDateDaysAgo(42),
+                totalDonations: 4,
+                note: 'নিয়মিত রক্তদাতা'
+            },
+            {
+                id: 'dn_103',
+                name: 'নুসরাত জাহান মীম',
+                phone: '01755667788',
+                area: 'নিরালা মোড়, খুলনা',
+                bloodGroup: 'B+',
+                altPhone: '',
+                lastDonationDate: getDateDaysAgo(130),
+                totalDonations: 3,
+                note: 'ওজন ৫৬ কেজি, সম্পূর্ণ সুস্থ'
+            },
+            {
+                id: 'dn_104',
+                name: 'মাহমুদুল হাসান',
+                phone: '01912889900',
+                area: 'খালিশপুর, খুলনা',
+                bloodGroup: 'O-',
+                altPhone: '01512889900',
+                lastDonationDate: getDateDaysAgo(98),
+                totalDonations: 8,
+                note: 'নেগেটিভ গ্রুপ - অতি জরুরি ক্ষেত্রে প্রস্তুত'
+            }
+        ];
+
+        function getDateDaysAgo(days) {
+            const d = new Date();
+            d.setDate(d.getDate() - days);
+            return d.toISOString().split('T')[0];
+        }
+
+        // =================================================================
+        // 3. STARTUP & REAL-TIME FIRESTORE LISTENERS (onSnapshot)
+        // =================================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            loadLocalCache();
+            renderBloodFilterPills();
+            setupRealtimeFirestoreListeners();
+
+            if (auth) {
+                auth.onAuthStateChanged(async (fbUser) => {
+                    if (fbUser) {
+                        await loadCurrentUserProfile(fbUser);
+                    } else {
+                        currentUser = null;
+                        isAdminMode = false; isSuperAdmin = false; isMainAdmin = false; isApprovedAdmin = false;
+                        if (roleUnsubscribe) roleUnsubscribe(); if (applicationUnsubscribe) applicationUnsubscribe();
+                        document.getElementById('main-app').classList.add('hidden');
+                        document.getElementById('auth-screen').classList.remove('hidden');
+                    }
+                });
+            } else {
+                document.getElementById('auth-screen').classList.remove('hidden');
+            }
+        });
+
+        // Fetch this user's profile document (stored under their Firebase uid)
+        // from Firestore and enter the app. Falls back gracefully if the
+        // profile document isn't there yet (e.g. just registered).
+        async function loadCurrentUserProfile(fbUser) {
+            try {
+                let profile = null;
+                if (db) {
+                    const doc = await db.collection('users').doc(fbUser.uid).get();
+                    if (doc.exists) profile = doc.data();
+                }
+                currentUser = {
+                    uid: fbUser.uid,
+                    email: fbUser.email,
+                    userId: (profile && profile.userId) || generateUserId(),
+                    name: (profile && profile.name) || fbUser.email,
+                    phone: (profile && profile.phone) || '',
+                    area: (profile && profile.area) || '',
+                    bloodGroup: (profile && profile.bloodGroup) || ''
+                };
+                startRoleAndApplicationWatch(fbUser);
+                enterMainApp();
+            } catch (err) {
+                console.error("Profile load error:", err);
+                showToast('প্রোফাইল লোড করতে সমস্যা হয়েছে', 'error');
+            }
+        }
+
+        function loadLocalCache() {
+            try {
+                const savedUsers = localStorage.getItem(STORAGE_KEYS.USERS);
+                usersList = savedUsers ? JSON.parse(savedUsers) : [];
+
+                const savedDonors = localStorage.getItem(STORAGE_KEYS.DONORS);
+                donorsList = savedDonors ? JSON.parse(savedDonors) : [...DEFAULT_DONORS];
+
+                const savedReqs = localStorage.getItem(STORAGE_KEYS.REQUESTS);
+                requestsList = savedReqs ? JSON.parse(savedReqs) : [];
+            } catch (e) {
+                console.error("Local cache error:", e);
+                donorsList = [...DEFAULT_DONORS];
+            }
+        }
+
+
+        function saveLocalCache() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(usersList));
+                localStorage.setItem(STORAGE_KEYS.DONORS, JSON.stringify(donorsList));
+                localStorage.setItem(STORAGE_KEYS.REQUESTS, JSON.stringify(requestsList));
+            } catch (e) {
+                console.error("Local cache save error:", e);
+            }
+        }
+
+        function setupRealtimeFirestoreListeners() {
+            if (!db) {
+                updateCloudStatusBadge(false);
+                return;
+            }
+
+            // 1. Real-time Donors Listener ('donors' collection)
+            db.collection('donors').onSnapshot(snapshot => {
+                updateCloudStatusBadge(true);
+                if (!snapshot.empty) {
+                    donorsList = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                    // Sort newest first if createdAt exists
+                    donorsList.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                    saveLocalCache();
+                    renderDonorList();
+                    updateUserRequestButtonState();
+                } else if (donorsList.length > 0) {
+                    // Seed initial donors to Firestore on first run
+                    donorsList.forEach(d => {
+                        db.collection('donors').doc(d.id).set(d).catch(() => {});
+                    });
+                }
+            }, err => {
+                console.warn("Firestore 'donors' listener error:", err);
+                updateCloudStatusBadge(false);
+            });
+
+            // 2. Real-time Donor Requests Listener ('requests' collection)
+            db.collection('requests').onSnapshot(snapshot => {
+                requestsList = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                requestsList.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                saveLocalCache();
+                updatePendingBadge();
+                renderAdminRequests();
+                updateUserRequestButtonState();
+            }, err => {
+                console.warn("Firestore 'requests' listener error:", err);
+            });
+
+            // Private user profiles are NOT globally subscribed. Super Admin can
+            // see only the minimal admin directory if/when a secure backend is added.
+            usersList = [];
+            renderAdminUsers();
+        }
+
+        function updateCloudStatusBadge(isLive) {
+            const badge = document.getElementById('cloud-status-badge');
+            if (!badge) return;
+            if (isLive) {
+                badge.className = 'text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/25 text-emerald-100 border border-emerald-300/50 flex items-center gap-1';
+                badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-300"></span><span>লাইভ ক্লাউড কানেক্টেড</span>';
+            } else {
+                badge.className = 'text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-400/25 text-amber-100 border border-amber-300/50 flex items-center gap-1';
+                badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-300"></span><span>অফলাইন/রুলস চেক করুন</span>';
+            }
+        }
+
+        // Firestore Write Helpers
+        function saveDonorToFirestore(donor) {
+            if (db) {
+                db.collection('donors').doc(donor.id).set(donor)
+                    .catch(err => console.error("Firestore donor write error:", err));
+            }
+        }
+
+        function deleteDonorFromFirestore(donorId) {
+            if (db) {
+                db.collection('donors').doc(donorId).delete()
+                    .catch(err => console.error("Firestore donor delete error:", err));
+            }
+        }
+
+        function saveRequestToFirestore(req) {
+            if (db) {
+                db.collection('requests').doc(req.id).set(req)
+                    .catch(err => console.error("Firestore request write error:", err));
+            }
+        }
+
+        function deleteRequestFromFirestore(reqId) {
+            if (db) {
+                db.collection('requests').doc(reqId).delete()
+                    .catch(err => console.error("Firestore request delete error:", err));
+            }
+        }
+
+        function saveUserToFirestore(user) {
+            if (db) {
+                db.collection('users').doc(user.userId).set(user)
+                    .catch(err => console.error("Firestore user write error:", err));
+            }
+        }
+
+        // =================================================================
+        // 4. USER REGISTRATION & LOGIN LOGIC
+        // =================================================================
+        function switchAuthTab(tab) {
+            const regForm = document.getElementById('register-form');
+            const loginForm = document.getElementById('login-form');
+            const regBtn = document.getElementById('tab-register-btn');
+            const loginBtn = document.getElementById('tab-login-btn');
+
+            if (tab === 'register') {
+                regForm.classList.remove('hidden');
+                loginForm.classList.add('hidden');
+                regBtn.className = 'py-2.5 text-xs sm:text-sm font-bold rounded-xl bg-white text-crimson-700 shadow-sm transition-all';
+                loginBtn.className = 'py-2.5 text-xs sm:text-sm font-bold rounded-xl text-slate-600 hover:text-slate-900 transition-all';
+            } else {
+                regForm.classList.add('hidden');
+                loginForm.classList.remove('hidden');
+                loginBtn.className = 'py-2.5 text-xs sm:text-sm font-bold rounded-xl bg-white text-crimson-700 shadow-sm transition-all';
+                regBtn.className = 'py-2.5 text-xs sm:text-sm font-bold rounded-xl text-slate-600 hover:text-slate-900 transition-all';
+            }
+        }
+
+        function generateUserId() {
+            const random4 = Math.floor(1000 + Math.random() * 9000);
+            return `RB-2026-${random4}`;
+        }
+
+        async function handleRegister(e) {
+            e.preventDefault();
+            const registerBtn = e.target.querySelector('button[type="submit"]');
+            const name = document.getElementById('reg-name').value.trim();
+            const email = document.getElementById('reg-email').value.trim().toLowerCase();
+            const phone = document.getElementById('reg-phone').value.trim();
+            const area = document.getElementById('reg-area').value.trim();
+            const bloodGroup = document.getElementById('reg-blood').value;
+            const password = document.getElementById('reg-password').value.trim();
+
+            if (!bloodGroup) {
+                showToast('ব্লাড গ্রুপ বাছাই করুন', 'error');
+                return;
+            }
+            if (!auth) {
+                showToast('অথেনটিকেশন সিস্টেম লোড হয়নি, আবার চেষ্টা করুন', 'error');
+                return;
+            }
+
+            if (registerBtn) registerBtn.disabled = true;
+            try {
+                const cred = await auth.createUserWithEmailAndPassword(email, password);
+                const newUserId = generateUserId();
+                const profile = {
+                    userId: newUserId,
+                    name, email, phone, area, bloodGroup,
+                    createdAt: Date.now()
+                };
+                if (db) {
+                    await db.collection('users').doc(cred.user.uid).set(profile);
+                }
+                showToast(`স্বাগতম ${name}! আপনার ইউজার আইডি: ${newUserId}`, 'success');
+                // onAuthStateChanged will load the profile and call enterMainApp()
+            } catch (err) {
+                console.error("Register error:", err);
+                if (err.code === 'auth/email-already-in-use') {
+                    showToast('এই জিমেইল দিয়ে আগেই অ্যাকাউন্ট খোলা আছে!', 'error');
+                    switchAuthTab('login');
+                    document.getElementById('login-identifier').value = email;
+                } else if (err.code === 'auth/weak-password') {
+                    showToast('পাসওয়ার্ড অন্তত ৬ ক্যারেক্টার হতে হবে', 'error');
+                } else {
+                    showToast('অ্যাকাউন্ট তৈরি করা যায়নি, আবার চেষ্টা করুন', 'error');
+                }
+            } finally {
+                if (registerBtn) registerBtn.disabled = false;
+            }
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            const loginBtn = e.target.querySelector('button[type="submit"]');
+            const email = document.getElementById('login-identifier').value.trim().toLowerCase();
+            const password = document.getElementById('login-password').value.trim();
+
+            if (!auth) {
+                showToast('অথেনটিকেশন সিস্টেম লোড হয়নি, আবার চেষ্টা করুন', 'error');
+                return;
+            }
+
+            if (loginBtn) loginBtn.disabled = true;
+            try {
+                await auth.signInWithEmailAndPassword(email, password);
+                showToast('সফলভাবে লগইন হয়েছে', 'success');
+                // onAuthStateChanged will load the profile and call enterMainApp()
+            } catch (err) {
+                console.error("Login error:", err);
+                showToast('জিমেইল অথবা পাসওয়ার্ড সঠিক নয়!', 'error');
+            } finally {
+                if (loginBtn) loginBtn.disabled = false;
+            }
+        }
+
+        function logoutUser() {
+            closeSettingsModal();
+            exitAdminMode();
+            if (auth) auth.signOut();
+            currentUser = null;
+            document.getElementById('main-app').classList.add('hidden');
+            document.getElementById('auth-screen').classList.remove('hidden');
+            showToast('লগআউট সম্পন্ন হয়েছে', 'info');
+        }
+
+
+        function enterMainApp() {
+            document.getElementById('auth-screen').classList.add('hidden');
+            document.getElementById('main-app').classList.remove('hidden');
+
+            document.getElementById('header-user-greeting').textContent = `স্বাগতম, ${currentUser.name}`;
+            document.getElementById('header-user-id').textContent = currentUser.userId;
+
+            updateUserRequestButtonState();
+            updatePendingBadge();
+            renderDonorList();
+        }
+
+        // =================================================================
+        // 5. SETTINGS MODAL & ADMIN PANEL
+        // =================================================================
+        function openSettingsModal() {
+            if (!currentUser) return;
+            document.getElementById('profile-user-id').textContent = currentUser.userId;
+            document.getElementById('profile-blood-badge').textContent = currentUser.bloodGroup;
+            document.getElementById('profile-name').textContent = currentUser.name;
+            document.getElementById('profile-phone').textContent = currentUser.phone;
+            document.getElementById('profile-email').textContent = currentUser.email;
+            document.getElementById('profile-area').textContent = currentUser.area;
+
+            const modal = document.getElementById('settings-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeSettingsModal() {
+            const modal = document.getElementById('settings-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function isSuperAdminAccount() {
+            return !!currentUser && SUPER_ADMIN_EMAILS.includes((currentUser.email || '').toLowerCase());
+        }
+
+        function hasAdminAccess() {
+            return isSuperAdmin || isMainAdmin || isApprovedAdmin;
+        }
+
+        function startRoleAndApplicationWatch(fbUser) {
+            if (!db || !fbUser) return;
+            if (roleUnsubscribe) roleUnsubscribe();
+            if (applicationUnsubscribe) applicationUnsubscribe();
+            const email = (fbUser.email || '').toLowerCase();
+            isSuperAdmin = SUPER_ADMIN_EMAILS.includes(email);
+            isMainAdmin = MAIN_ADMIN_EMAILS.includes(email);
+            isApprovedAdmin = false;
+            roleUnsubscribe = db.collection('admins').doc(fbUser.uid).onSnapshot(doc => {
+                const role = doc.exists ? doc.data() : null;
+                isApprovedAdmin = !!(role && role.active === true && role.role === 'admin');
+                updateAdminApplicationUI();
+                if (isAdminMode && !isSuperAdmin && !isApprovedAdmin) exitAdminMode();
+            }, err => console.warn('Admin role lookup failed:', err));
+            applicationUnsubscribe = db.collection('adminApplications').doc(fbUser.uid).onSnapshot(doc => {
+                const el = document.getElementById('admin-application-status');
+                if (!el) return;
+                if (doc.exists) {
+                    const a = doc.data();
+                    const statusText = a.status === 'pending' ? 'আপনার আবেদন Super Admin-এর পর্যালোচনায় আছে।' : a.status === 'approved' ? 'আপনার আবেদন অনুমোদিত হয়েছে। Admin Panel ব্যবহার করতে পারবেন।' : a.status === 'rejected' ? 'আপনার আবেদন অনুমোদিত হয়নি। প্রয়োজন হলে নতুন করে আবেদন করতে পারবেন।' : 'আবেদনের অবস্থা: ' + (a.status || 'অজানা');
+                    el.textContent = statusText;
+                    const btn = document.getElementById('admin-application-submit');
+                    if (btn) { btn.disabled = a.status === 'pending' || a.status === 'approved'; btn.textContent = a.status === 'pending' ? 'আবেদন পর্যালোচনায়' : a.status === 'approved' ? 'অনুমোদিত' : 'আবার আবেদন পাঠান'; }
+                } else updateAdminApplicationUI();
+            }, err => console.warn('Admin application lookup failed:', err));
+        }
+
+        function updateAdminApplicationUI() {
+            const btn = document.getElementById('admin-application-submit');
+            if (btn && hasAdminAccess()) { btn.disabled = true; btn.textContent = isSuperAdmin ? 'আপনি স্থায়ী Super Admin' : 'আপনি ইতিমধ্যে Admin'; }
+        }
+
+        async function submitAdminApplication() {
+            if (!currentUser || !db) return showToast('লগইন ও ক্লাউড সংযোগ প্রয়োজন', 'error');
+            if (hasAdminAccess()) return showToast('আপনার Admin সুবিধা ইতিমধ্যে আছে', 'info');
+            const ref = db.collection('adminApplications').doc(currentUser.uid);
+            try {
+                const old = await ref.get();
+                if (old.exists && old.data().status === 'pending') return showToast('আপনার আবেদন আগেই পাঠানো হয়েছে', 'info');
+                await ref.set({ uid: currentUser.uid, email: currentUser.email, name: currentUser.name || '', userId: currentUser.userId || '', reason: document.getElementById('admin-application-reason').value.trim(), status: 'pending', createdAt: Date.now(), updatedAt: Date.now() });
+                showToast('Admin আবেদন পাঠানো হয়েছে', 'success');
+            } catch (err) { console.error(err); showToast('আবেদন পাঠানো যায়নি—Firestore Rules প্রকাশের পর আবার চেষ্টা করুন', 'error'); }
+        }
+
+        function renderAdminApplications() {
+            const box = document.getElementById('admin-applications-container');
+            if (!box) return;
+            if (!isSuperAdmin) { box.innerHTML = '<p class="text-xs text-slate-500">এই অংশ শুধু Super Admin-এর জন্য।</p>'; return; }
+            box.innerHTML = '<p class="text-xs text-slate-500">আবেদনগুলো লোড হচ্ছে…</p>';
+            db.collection('adminApplications').get().then(snapshot => {
+                const apps = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                const activeAdminsPromise = db.collection('admins').get();
+                return activeAdminsPromise.then(adminSnap => {
+                    const admins = adminSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+                    const pending = apps.filter(a => a.status === 'pending');
+                    const appHtml = pending.map(a => `<article class="bg-white border border-amber-200 rounded-2xl p-3 space-y-2"><div class="font-bold text-sm">${escapeHTML(a.name || a.email || 'নাম নেই')}</div><div class="text-[11px] text-slate-600">${escapeHTML(a.email || '')} • ${escapeHTML(a.userId || '')}</div><p class="text-xs text-slate-600">${escapeHTML(a.reason || 'কারণ উল্লেখ করা হয়নি')}</p><div class="flex gap-2"><button onclick="decideAdminApplication('${a.id}','approve')" class="flex-1 rounded-xl bg-emerald-600 text-white text-xs font-bold py-2">অনুমোদন</button><button onclick="decideAdminApplication('${a.id}','reject')" class="flex-1 rounded-xl bg-rose-50 text-rose-700 text-xs font-bold py-2">বাতিল</button></div></article>`).join('');
+                    const adminHtml = admins.map(a => `<article class="bg-white border border-slate-200 rounded-2xl p-3 flex items-center justify-between gap-2"><div><div class="font-bold text-xs">${escapeHTML(a.email || a.id)}</div><div class="text-[10px] ${a.active === true ? 'text-emerald-700' : 'text-rose-700'}">${a.active === true ? 'সক্রিয় Admin' : 'নিষ্ক্রিয় Admin'}</div></div><button onclick="setApprovedAdminStatus('${a.id}', ${a.active === true ? 'false' : 'true'})" class="rounded-lg ${a.active === true ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'} px-3 py-2 text-[11px] font-bold">${a.active === true ? 'নিষ্ক্রিয়' : 'আবার চালু'}</button></article>`).join('');
+                    box.innerHTML = (appHtml || '<p class="text-xs text-slate-500">কোনো পেন্ডিং আবেদন নেই।</p>') + '<h3 class="font-bold text-xs text-slate-800 pt-2">অনুমোদিত Admin</h3>' + (adminHtml || '<p class="text-xs text-slate-500">এখনো কোনো Admin অনুমোদিত হয়নি।</p>');
+                });
+            }).catch(err => { console.error(err); box.innerHTML = '<p class="text-xs text-rose-600">আবেদন লোড হয়নি। Firestore Rules পরীক্ষা করুন।</p>'; });
+        }
+
+        async function decideAdminApplication(uid, decision) {
+            if (!isSuperAdmin || !db) return showToast('শুধু Super Admin এই কাজ করতে পারবেন', 'error');
+            try {
+                const ref = db.collection('adminApplications').doc(uid);
+                const snap = await ref.get();
+                if (!snap.exists || snap.data().status !== 'pending') return showToast('আবেদনটি আর pending নেই', 'info');
+                if (decision === 'approve') {
+                    await db.collection('admins').doc(uid).set({ uid, email: snap.data().email, role: 'admin', active: true, approvedBy: currentUser.email, approvedAt: Date.now() });
+                    await ref.update({ status: 'approved', reviewedBy: currentUser.email, reviewedAt: Date.now(), updatedAt: Date.now() });
+                    showToast('Admin অনুমোদিত হয়েছে', 'success');
+                } else {
+                    await ref.update({ status: 'rejected', reviewedBy: currentUser.email, reviewedAt: Date.now(), updatedAt: Date.now() });
+                    showToast('আবেদন বাতিল হয়েছে', 'info');
+                }
+                renderAdminApplications();
+            } catch (err) { console.error(err); showToast('কাজটি সম্পন্ন হয়নি—Rules অনুমতি দিচ্ছে কি না দেখুন', 'error'); }
+        }
+
+        async function setApprovedAdminStatus(uid, activate) {
+            if (!isSuperAdmin || !db) return showToast('শুধু Super Admin এই কাজ করতে পারবেন', 'error');
+            const actionText = activate ? 'আবার চালু' : 'নিষ্ক্রিয়';
+            if (!confirm(`এই Admin-কে ${actionText} করবেন?`)) return;
+            try {
+                await db.collection('admins').doc(uid).update({
+                    active: !!activate,
+                    statusUpdatedAt: Date.now(),
+                    statusUpdatedBy: currentUser.email
+                });
+                renderAdminApplications();
+                showToast(activate ? 'Admin আবার চালু হয়েছে' : 'Admin নিষ্ক্রিয় করা হয়েছে', 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('Admin-এর অবস্থা পরিবর্তন করা যায়নি', 'error');
+            }
+        }
+
+        function disableApprovedAdmin(uid) {
+            return setApprovedAdminStatus(uid, false);
+        }
+
+        function copyUserId() {
+            if (!currentUser) return;
+            copyTextToClipboard(currentUser.userId, `ইউজার আইডি কপি হয়েছে: ${currentUser.userId}`);
+        }
+
+        // UI convenience only; Firestore Rules remain the actual security boundary.
+        function checkAndActivateAdmin() {
+            if (isAdminMode) { closeSettingsModal(); showToast('আপনি ইতিমধ্যেই অ্যাডমিন প্যানেলে আছেন', 'info'); return; }
+            if (!currentUser || !hasAdminAccess()) { showToast('এই অ্যাকাউন্ট এখনো Admin অনুমোদন পায়নি। Settings থেকে আবেদন পাঠান।', 'error'); return; }
+            isAdminMode = true;
+            closeSettingsModal();
+            activateAdminUI();
+            showToast(isSuperAdmin ? 'Super Admin প্যানেল চালু হয়েছে' : 'Admin প্যানেল চালু হয়েছে', 'success');
+        }
+
+        function activateAdminUI() {
+            document.getElementById('admin-active-bar').classList.remove('hidden');
+            document.getElementById('admin-nav-tabs').classList.remove('hidden');
+            document.getElementById('user-request-donor-btn').classList.add('hidden');
+            document.getElementById('admin-add-donor-btn').classList.remove('hidden');
+            document.getElementById('admin-export-csv-btn').classList.remove('hidden');
+            const appTab = document.getElementById('admin-tab-applications');
+            if (appTab) appTab.classList.toggle('hidden', !isSuperAdmin);
+            switchAdminTab('donors');
+        }
+
+
+        function exitAdminMode() {
+            isAdminMode = false;
+            document.getElementById('admin-active-bar').classList.add('hidden');
+            document.getElementById('admin-nav-tabs').classList.add('hidden');
+            document.getElementById('user-request-donor-btn').classList.remove('hidden');
+            document.getElementById('admin-add-donor-btn').classList.add('hidden');
+            document.getElementById('admin-export-csv-btn').classList.add('hidden');
+            const appTab = document.getElementById('admin-tab-applications');
+            if (appTab) appTab.classList.add('hidden');
+
+            document.getElementById('view-donors').classList.remove('hidden');
+            document.getElementById('view-requests').classList.add('hidden');
+            document.getElementById('view-users').classList.add('hidden');
+            renderDonorList();
+        }
+
+        function switchAdminTab(tab) {
+            if (tab === 'applications' && !isSuperAdmin) {
+                showToast('Admin আবেদন শুধু Super Admin দেখতে পারবেন', 'error');
+                return;
+            }
+            const tabs = ['donors', 'requests', 'users', 'applications'];
+            tabs.forEach(t => {
+                const viewEl = document.getElementById(`view-${t}`);
+                const btnEl = document.getElementById(`admin-tab-${t}`);
+                if (!viewEl || !btnEl) return;
+                if (t === tab) {
+                    viewEl.classList.remove('hidden');
+                    btnEl.className = 'py-2.5 px-2 rounded-xl text-xs font-bold bg-amber-400 text-slate-950 transition relative';
+                } else {
+                    viewEl.classList.add('hidden');
+                    btnEl.className = 'py-2.5 px-2 rounded-xl text-xs font-bold text-slate-300 hover:text-white transition relative';
+                }
+            });
+
+            if (tab === 'donors') renderDonorList();
+            if (tab === 'requests') renderAdminRequests();
+            if (tab === 'users') renderAdminUsers();
+            if (tab === 'applications') renderAdminApplications();
+        }
+
+        // =================================================================
+        // 6. USER DONOR REQUEST & ADMIN APPROVAL WORKFLOW
+        // =================================================================
+        function updateUserRequestButtonState() {
+            if (!currentUser) return;
+            const btn = document.getElementById('user-request-donor-btn');
+            const label = document.getElementById('user-request-btn-label');
+
+            const isAlreadyDonor = donorsList.some(d => d.phone === currentUser.phone);
+            const hasPending = requestsList.some(r => r.userId === currentUser.userId && r.status === 'pending');
+
+            if (isAlreadyDonor) {
+                btn.className = 'flex-1 min-w-[200px] py-3 px-4 rounded-2xl bg-emerald-600 text-white font-bold text-xs sm:text-sm shadow-sm flex items-center justify-center gap-2';
+                label.textContent = 'আপনি অনুমোদিত রক্তদাতা হিসেবে যুক্ত আছেন ✓';
+            } else if (hasPending) {
+                btn.className = 'flex-1 min-w-[200px] py-3 px-4 rounded-2xl bg-amber-500 text-slate-950 font-bold text-xs sm:text-sm shadow-sm flex items-center justify-center gap-2';
+                label.textContent = 'আবেদন পাঠানো হয়েছে (অ্যাপ্রুভালের অপেক্ষায়)';
+            } else {
+                btn.className = 'flex-1 min-w-[200px] py-3 px-4 rounded-2xl bg-gradient-to-r from-crimson-600 to-rose-600 hover:from-crimson-700 hover:to-rose-700 text-white font-bold text-xs sm:text-sm shadow-md shadow-crimson-600/20 flex items-center justify-center gap-2 transition active:scale-[0.98] pulse-cta';
+                label.textContent = 'রক্তদাতা হিসেবে আবেদন করুন';
+            }
+        }
+
+        function openRequestDonorModal() {
+            if (!currentUser) return;
+            document.getElementById('req-donor-name').value = currentUser.name;
+            document.getElementById('req-donor-phone').value = currentUser.phone;
+            document.getElementById('req-donor-area').value = currentUser.area;
+            document.getElementById('req-donor-blood').value = currentUser.bloodGroup;
+            document.getElementById('req-donor-alt').value = '';
+            document.getElementById('req-donor-lastdate').value = '';
+            document.getElementById('req-donor-count').value = '0';
+            document.getElementById('req-donor-note').value = '';
+
+            const modal = document.getElementById('request-donor-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeRequestDonorModal() {
+            const modal = document.getElementById('request-donor-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function submitDonorRequest(e) {
+            e.preventDefault();
+            const reqObj = {
+                id: 'req_' + Date.now(),
+                userId: currentUser.userId,
+                name: document.getElementById('req-donor-name').value.trim(),
+                phone: document.getElementById('req-donor-phone').value.trim(),
+                area: document.getElementById('req-donor-area').value.trim(),
+                bloodGroup: document.getElementById('req-donor-blood').value,
+                altPhone: document.getElementById('req-donor-alt').value.trim(),
+                lastDonationDate: document.getElementById('req-donor-lastdate').value,
+                totalDonations: parseInt(document.getElementById('req-donor-count').value, 10) || 0,
+                note: document.getElementById('req-donor-note').value.trim(),
+                status: 'pending',
+                createdAt: Date.now()
+            };
+
+            requestsList.unshift(reqObj);
+            saveLocalCache();
+            saveRequestToFirestore(reqObj);
+
+            closeRequestDonorModal();
+            updatePendingBadge();
+            updateUserRequestButtonState();
+            showToast('আপনার আবেদন সফলভাবে পাঠানো হয়েছে! অ্যাডমিন অ্যাপ্রুভ করলে তালিকায় যুক্ত হবে।', 'success');
+        }
+
+        function updatePendingBadge() {
+            const pendingCount = requestsList.filter(r => r.status === 'pending').length;
+            const badge = document.getElementById('pending-req-badge');
+            if (!badge) return;
+            if (pendingCount > 0) {
+                badge.textContent = toBanglaDigits(pendingCount);
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
+        function renderAdminRequests() {
+            const container = document.getElementById('admin-requests-container');
+            const pending = requestsList.filter(r => r.status === 'pending');
+
+            if (pending.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-2xl p-8 text-center border border-slate-200/80">
+                        <p class="text-sm font-bold text-slate-600">বর্তমানে কোনো পেন্ডিং রিকোয়েস্ট নেই</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = pending.map(req => `
+                <div class="bg-white rounded-2xl p-4 border border-amber-200 shadow-xs space-y-3">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <span class="text-[10px] font-num font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-600">ID: ${escapeHTML(req.userId)}</span>
+                            <h4 class="text-base font-bold text-slate-900 mt-1">${escapeHTML(req.name)}</h4>
+                            <p class="text-xs text-slate-700 mt-0.5 font-num font-bold">${escapeHTML(req.phone)}</p>
+                            <p class="text-xs text-slate-600 mt-0.5">${escapeHTML(req.area)}</p>
+                            ${req.altPhone ? `<p class="text-xs text-slate-500 mt-0.5">বিকল্প নাম্বার: <span class="font-num font-semibold">${escapeHTML(req.altPhone)}</span></p>` : ''}
+                            ${req.note ? `<p class="text-[11px] text-slate-600 mt-1 bg-slate-50 px-2 py-1 rounded-lg">${escapeHTML(req.note)}</p>` : ''}
+                        </div>
+                        <div class="text-right shrink-0">
+                            <span class="inline-block px-3 py-1 rounded-xl bg-crimson-600 text-white font-num font-extrabold text-sm">${escapeHTML(req.bloodGroup)}</span>
+                            <div class="text-[10px] text-slate-500 mt-1.5">সর্বশেষ: ${req.lastDonationDate ? formatBanglaDate(req.lastDonationDate) : 'দেননি'}</div>
+                            <div class="text-[11px] font-bold text-slate-800">মোট: ${toBanglaDigits(req.totalDonations || 0)} বার</div>
+                        </div>
+                    </div>
+
+                    <div class="flex gap-2 pt-2 border-t border-slate-100">
+                        <button onclick="approveDonorRequest('${req.id}')" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs">
+                            অ্যাপ্রুভ করুন
+                        </button>
+                        <button onclick="rejectDonorRequest('${req.id}')" class="px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-crimson-700 font-bold text-xs border border-rose-200">
+                            বাতিল করুন
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function approveDonorRequest(reqId) {
+            const req = requestsList.find(r => r.id === reqId);
+            if (!req) return;
+
+            const approvedDonor = {
+                id: 'dn_' + Date.now(),
+                name: req.name,
+                phone: req.phone,
+                area: req.area,
+                bloodGroup: req.bloodGroup,
+                altPhone: req.altPhone || '',
+                lastDonationDate: req.lastDonationDate || '',
+                totalDonations: req.totalDonations || 0,
+                note: req.note || '',
+                createdAt: Date.now()
+            };
+
+            donorsList.unshift(approvedDonor);
+            requestsList = requestsList.filter(r => r.id !== reqId);
+            saveLocalCache();
+
+            saveDonorToFirestore(approvedDonor);
+            deleteRequestFromFirestore(reqId);
+
+            updatePendingBadge();
+            renderAdminRequests();
+            renderDonorList();
+            showToast(`${approvedDonor.name}-কে অনুমোদিত ডোনার তালিকায় যুক্ত করা হয়েছে!`, 'success');
+        }
+
+        function rejectDonorRequest(reqId) {
+            requestsList = requestsList.filter(r => r.id !== reqId);
+            saveLocalCache();
+            deleteRequestFromFirestore(reqId);
+
+            updatePendingBadge();
+            renderAdminRequests();
+            showToast('আবেদনটি বাতিল করা হয়েছে', 'info');
+        }
+
+        // =================================================================
+        // 7. REGISTERED USERS LIST (ADMIN VIEW)
+        // =================================================================
+        async function renderAdminUsers() {
+            const container = document.getElementById('admin-users-container');
+            if (!container) return;
+            if (!isSuperAdmin) {
+                document.getElementById('total-users-badge').textContent = 'সীমিত';
+                container.innerHTML = '<div class="bg-white p-5 rounded-2xl text-center text-xs text-slate-500">ব্যক্তিগত ইউজার তালিকা শুধু Super Admin দেখতে পারবেন।</div>';
+                return;
+            }
+            container.innerHTML = '<div class="bg-white p-5 rounded-2xl text-center text-xs text-slate-500">ইউজার তালিকা লোড হচ্ছে…</div>';
+            try {
+                const snapshot = await db.collection('users').get();
+                usersList = snapshot.docs.map(doc => ({ uid: doc.id, ...doc.data() }));
+                usersList.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                document.getElementById('total-users-badge').textContent = `${toBanglaDigits(usersList.length)} জন`;
+                if (!usersList.length) {
+                    container.innerHTML = '<div class="bg-white p-6 rounded-2xl text-center text-xs text-slate-500">এখনো কোনো ইউজার নিবন্ধিত হয়নি</div>';
+                    return;
+                }
+                container.innerHTML = usersList.map(u => `
+                    <div class="bg-white p-3.5 rounded-2xl border border-slate-200/80 flex items-center justify-between gap-2">
+                        <div>
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-[10px] font-num font-bold px-2 py-0.5 rounded bg-slate-900 text-amber-300">${escapeHTML(u.userId || u.uid)}</span>
+                                <span class="text-xs font-bold text-slate-900">${escapeHTML(u.name || 'নাম নেই')}</span>
+                            </div>
+                            <div class="text-[11px] text-slate-500 font-num mt-1">${escapeHTML(u.email || '')} • ${escapeHTML(u.phone || '')}</div>
+                            <div class="text-[11px] text-slate-600 mt-0.5">${escapeHTML(u.area || '')}</div>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-xl bg-rose-50 text-crimson-700 font-num font-extrabold text-xs border border-rose-200">${escapeHTML(u.bloodGroup || '--')}</span>
+                    </div>`).join('');
+            } catch (err) {
+                console.error('Admin users load error:', err);
+                container.innerHTML = '<div class="bg-rose-50 p-4 rounded-xl text-xs text-rose-700">ইউজার তালিকা লোড হয়নি। Firestore Rules পরীক্ষা করুন।</div>';
+            }
+        }
+
+        // =================================================================
+        // 8. DONOR LIST RENDERING (EXACT USER CARD SPECIFICATION) & ADMIN CRUD
+        // =================================================================
+        function renderBloodFilterPills() {
+            const container = document.getElementById('blood-filter-pills');
+            container.innerHTML = BLOOD_GROUPS.map(bg => {
+                const active = selectedBloodFilter === bg;
+                return `
+                    <button onclick="selectBloodFilter('${bg}')" class="px-3.5 py-1.5 rounded-xl text-xs font-num font-bold shrink-0 transition ${
+                        active
+                            ? 'bg-crimson-600 text-white shadow-sm'
+                            : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                    }">
+                        ${bg}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectBloodFilter(bg) {
+            selectedBloodFilter = bg;
+            renderBloodFilterPills();
+            renderDonorList();
+        }
+
+        function clearSearch() {
+            document.getElementById('search-input').value = '';
+            renderDonorList();
+        }
+
+        function getEligibilityStatus(lastDateStr) {
+            if (!lastDateStr) {
+                return { isReady: true, label: 'রক্তদানে উপযুক্ত' };
+            }
+            const last = new Date(lastDateStr);
+            const today = new Date();
+            const diffDays = Math.floor((today - last) / (1000 * 60 * 60 * 24));
+            if (diffDays >= 90) {
+                return { isReady: true, label: 'রক্তদানে উপযুক্ত' };
+            }
+            return { isReady: false, label: `আর ${toBanglaDigits(90 - diffDays)} দিন বাকি` };
+        }
+
+        function renderDonorList() {
+            const query = document.getElementById('search-input').value.trim().toLowerCase();
+            const readyOnly = document.getElementById('ready-only-checkbox').checked;
+            document.getElementById('clear-search-btn').classList.toggle('hidden', !query);
+
+            // Update KPIs
+            const totalDonors = donorsList.length;
+            const readyDonors = donorsList.filter(d => getEligibilityStatus(d.lastDonationDate).isReady).length;
+            const totalDonations = donorsList.reduce((sum, d) => sum + (Number(d.totalDonations) || 0), 0);
+
+            document.getElementById('kpi-total-donors').textContent = toBanglaDigits(totalDonors);
+            document.getElementById('kpi-ready-donors').textContent = toBanglaDigits(readyDonors);
+            document.getElementById('kpi-total-donations').textContent = toBanglaDigits(totalDonations);
+
+            // Filter
+            const filtered = donorsList.filter(d => {
+                const matchesGroup = selectedBloodFilter === 'সব' || d.bloodGroup === selectedBloodFilter;
+                const elig = getEligibilityStatus(d.lastDonationDate);
+                const matchesReady = !readyOnly || elig.isReady;
+                const matchesQuery = !query ||
+                    (d.name || '').toLowerCase().includes(query) ||
+                    (d.area || '').toLowerCase().includes(query) ||
+                    (d.phone || '').includes(query) ||
+                    (d.altPhone && d.altPhone.includes(query));
+                return matchesGroup && matchesReady && matchesQuery;
+            });
+
+            document.getElementById('filtered-count-label').textContent = `${toBanglaDigits(filtered.length)} জন ডোনার`;
+
+            const container = document.getElementById('donor-cards-container');
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-3xl p-8 text-center border border-slate-200/80">
+                        <h3 class="text-sm font-bold text-slate-800">কোনো ডোনার খুঁজে পাওয়া যায়নি</h3>
+                        <p class="text-xs text-slate-500 mt-1">অন্য ব্লাড গ্রুপ বা এলাকার নাম দিয়ে চেষ্টা করুন</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filtered.map(donor => {
+                const elig = getEligibilityStatus(donor.lastDonationDate);
+                const isVipGold = (Number(donor.totalDonations) || 0) >= 3;
+                const waNumber = formatWhatsAppNumber(donor.phone);
+                const waText = encodeURIComponent(`আসসালামু আলাইকুম ${donor.name}, রক্তবন্ধু ভিআইপি ব্লাড ব্যাংক থেকে যোগাযোগ করছি। জরুরি প্রয়োজনে ${donor.bloodGroup} রক্তের জন্য আপনার সহযোগিতা কামনা করছি।`);
+
+                return `
+                    <div class="bg-white rounded-2xl p-4 border ${isVipGold ? 'border-amber-300 shadow-sm' : 'border-slate-200/80 shadow-xs'} transition hover:shadow-md">
+                        <!-- Split Layout: Left Vertical Donor Info + Right Compact Donation Status Box -->
+                        <div class="flex items-start justify-between gap-3">
+                            <!-- Left Side (Exact Vertical Order Requested) -->
+                            <div class="space-y-1.5 min-w-0 flex-1">
+                                <!-- 1. ডোনারের নাম + Gold VIP Badge + 90-day Eligibility Badge -->
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <h3 class="text-base font-bold text-slate-900 leading-tight">${escapeHTML(donor.name)}</h3>
+                                    ${isVipGold ? `<span class="px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 text-[10px] font-extrabold">★ VIP ডোনার</span>` : ''}
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                        elig.isReady ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200'
+                                    }">${elig.label}</span>
+                                </div>
+
+                                <!-- 2. মোবাইল নাম্বার -->
+                                <div class="text-xs text-slate-700 flex items-center gap-1.5">
+                                    <span class="text-slate-400 font-semibold">মোবাইল:</span>
+                                    <a href="tel:${escapeHTML(donor.phone)}" class="font-num font-bold text-slate-900 hover:text-crimson-600">${escapeHTML(donor.phone)}</a>
+                                </div>
+
+                                <!-- 3. বাসা / ঠিকানা -->
+                                <div class="text-xs text-slate-600 flex items-start gap-1.5">
+                                    <span class="text-slate-400 font-semibold shrink-0">বাসা:</span>
+                                    <span>${escapeHTML(donor.area)}</span>
+                                </div>
+
+                                <!-- 4. ব্লাড গ্রুপ (Prominent Crimson Badge) -->
+                                <div class="pt-0.5 flex flex-wrap items-center gap-2">
+                                    <span class="px-2.5 py-0.5 rounded-lg bg-crimson-600 text-white font-num font-extrabold text-xs shadow-2xs">
+                                        ব্লাড গ্রুপ: ${escapeHTML(donor.bloodGroup)}
+                                    </span>
+                                </div>
+
+                                <!-- 5. বিকল্প নাম্বার (Alternative Phone) -->
+                                <div class="text-xs text-slate-600 flex items-center gap-1.5">
+                                    <span class="text-slate-400 font-semibold">বিকল্প নাম্বার:</span>
+                                    ${donor.altPhone 
+                                        ? `<a href="tel:${escapeHTML(donor.altPhone)}" class="font-num font-bold text-slate-800 hover:text-crimson-600">${escapeHTML(donor.altPhone)}</a>` 
+                                        : `<span class="text-slate-400 text-[11px]">দেওয়া নেই</span>`
+                                    }
+                                </div>
+
+                                ${donor.note ? `<p class="text-[11px] text-slate-500 pt-0.5">নোট: ${escapeHTML(donor.note)}</p>` : ''}
+                            </div>
+
+                            <!-- Right Side Compact Box: Last Donation Date & Total Count -->
+                            <div class="shrink-0 w-24 sm:w-28 bg-slate-50 border border-slate-200/90 rounded-2xl p-2.5 text-center space-y-2">
+                                <div>
+                                    <div class="text-[10px] font-semibold text-slate-400 leading-tight">রক্ত দেওয়ার তারিখ</div>
+                                    <div class="text-[11px] font-bold text-slate-800 mt-0.5 leading-tight">
+                                        ${donor.lastDonationDate ? formatBanglaDate(donor.lastDonationDate) : 'এখনো দেননি'}
+                                    </div>
+                                </div>
+                                <div class="pt-1.5 border-t border-slate-200/80">
+                                    <div class="text-[10px] font-semibold text-slate-400 leading-tight">মোট রক্তদান</div>
+                                    <div class="text-sm font-extrabold text-crimson-600 font-num mt-0.5">
+                                        ${toBanglaDigits(donor.totalDonations || 0)} বার
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Card Action Buttons: Direct Call, WhatsApp & Certificate -->
+                        <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center gap-2">
+                            <a href="tel:${escapeHTML(donor.phone)}" class="flex-1 py-2 px-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1 transition active:scale-95">
+                                <span>কল করুন</span>
+                            </a>
+                            <a href="https://wa.me/${waNumber}?text=${waText}" target="_blank" class="flex-1 py-2 px-2.5 rounded-xl bg-[#25D366] hover:bg-[#20bd5a] text-slate-950 text-xs font-extrabold flex items-center justify-center gap-1 transition active:scale-95">
+                                <span>হোয়াটসঅ্যাপ</span>
+                            </a>
+                            <button onclick="openCertificateModal('${donor.id}')" class="px-3 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold transition">
+                                সার্টিফিকেট
+                            </button>
+                        </div>
+
+                        <!-- SECRET ADMIN CONTROLS ROW (ONLY VISIBLE WHEN ADMIN MODE IS ACTIVE) -->
+                        ${isAdminMode ? `
+                            <div class="mt-2.5 pt-2.5 border-t border-amber-200/80 bg-amber-50/80 -mx-4 -mb-4 px-4 py-2.5 rounded-b-2xl flex items-center justify-between gap-2">
+                                <button onclick="incrementDonation('${donor.id}')" class="px-3 py-1.5 rounded-lg bg-crimson-600 hover:bg-crimson-700 text-white text-[11px] font-bold shadow-2xs">
+                                    +১ রক্তদান
+                                </button>
+                                <div class="flex items-center gap-1.5">
+                                    <button onclick="openDonorFormModal('${donor.id}')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-bold">
+                                        এডিট
+                                    </button>
+                                    <button onclick="deleteDonor('${donor.id}')" class="px-3 py-1.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-crimson-700 text-[11px] font-bold">
+                                        ডিলিট
+                                    </button>
+                                </div>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Admin Donor CRUD Operations
+        function openDonorFormModal(donorId = null) {
+            const modal = document.getElementById('donor-form-modal');
+            const title = document.getElementById('donor-modal-title');
+
+            if (donorId) {
+                const d = donorsList.find(item => item.id === donorId);
+                if (!d) return;
+                title.textContent = 'ডোনারের তথ্য এডিট করুন';
+                document.getElementById('edit-donor-id').value = d.id;
+                document.getElementById('form-donor-name').value = d.name;
+                document.getElementById('form-donor-phone').value = d.phone;
+                document.getElementById('form-donor-area').value = d.area;
+                document.getElementById('form-donor-blood').value = d.bloodGroup;
+                document.getElementById('form-donor-alt').value = d.altPhone || '';
+                document.getElementById('form-donor-lastdate').value = d.lastDonationDate || '';
+                document.getElementById('form-donor-count').value = d.totalDonations || 0;
+                document.getElementById('form-donor-note').value = d.note || '';
+            } else {
+                title.textContent = '+ নতুন ডোনার যোগ করুন';
+                document.getElementById('edit-donor-id').value = '';
+                document.getElementById('form-donor-name').value = '';
+                document.getElementById('form-donor-phone').value = '';
+                document.getElementById('form-donor-area').value = '';
+                document.getElementById('form-donor-blood').value = 'O+';
+                document.getElementById('form-donor-alt').value = '';
+                document.getElementById('form-donor-lastdate').value = '';
+                document.getElementById('form-donor-count').value = '0';
+                document.getElementById('form-donor-note').value = '';
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeDonorFormModal() {
+            const modal = document.getElementById('donor-form-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveAdminDonor(e) {
+            e.preventDefault();
+            const editId = document.getElementById('edit-donor-id').value;
+            const existing = editId ? donorsList.find(d => d.id === editId) : null;
+
+            const donorObj = {
+                id: editId || 'dn_' + Date.now(),
+                name: document.getElementById('form-donor-name').value.trim(),
+                phone: document.getElementById('form-donor-phone').value.trim(),
+                area: document.getElementById('form-donor-area').value.trim(),
+                bloodGroup: document.getElementById('form-donor-blood').value,
+                altPhone: document.getElementById('form-donor-alt').value.trim(),
+                lastDonationDate: document.getElementById('form-donor-lastdate').value,
+                totalDonations: parseInt(document.getElementById('form-donor-count').value, 10) || 0,
+                note: document.getElementById('form-donor-note').value.trim(),
+                createdAt: existing ? (existing.createdAt || Date.now()) : Date.now()
+            };
+
+            if (editId) {
+                const idx = donorsList.findIndex(d => d.id === editId);
+                if (idx !== -1) donorsList[idx] = donorObj;
+                showToast('ডোনারের তথ্য লাইভ আপডেট হয়েছে!', 'success');
+            } else {
+                donorsList.unshift(donorObj);
+                showToast('নতুন ডোনার লাইভ ডেটাবেসে যুক্ত হয়েছে!', 'success');
+            }
+
+            saveLocalCache();
+            saveDonorToFirestore(donorObj);
+            closeDonorFormModal();
+            renderDonorList();
+        }
+
+        function incrementDonation(donorId) {
+            const d = donorsList.find(item => item.id === donorId);
+            if (!d) return;
+            d.totalDonations = (Number(d.totalDonations) || 0) + 1;
+            d.lastDonationDate = new Date().toISOString().split('T')[0];
+
+            saveLocalCache();
+            saveDonorToFirestore(d);
+            renderDonorList();
+            showToast(`${d.name}-এর রক্তদান সংখ্যা +১ আপডেট হয়েছে!`, 'success');
+        }
+
+        function deleteDonor(donorId) {
+            donorsList = donorsList.filter(d => d.id !== donorId);
+            saveLocalCache();
+            deleteDonorFromFirestore(donorId);
+            renderDonorList();
+            showToast('ডোনার তালিকা থেকে মুছে ফেলা হয়েছে', 'info');
+        }
+
+        // =================================================================
+        // 9. EMERGENCY POST GENERATOR, CERTIFICATE & CSV BACKUP
+        // =================================================================
+        function openEmergencyPostModal() {
+            updateEmergencyPostPreview();
+            const modal = document.getElementById('emergency-post-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeEmergencyPostModal() {
+            const modal = document.getElementById('emergency-post-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function updateEmergencyPostPreview() {
+            const bg = document.getElementById('post-blood').value;
+            const bags = document.getElementById('post-bags').value.trim() || '১ ব্যাগ';
+            const hospital = document.getElementById('post-hospital').value.trim() || 'স্থানীয় হাসপাতাল';
+            const reason = document.getElementById('post-reason').value.trim() || 'জরুরি চিকিৎসা';
+            const contact = document.getElementById('post-contact').value.trim() || '01410214951';
+
+            const postText = `জরুরি রক্তের প্রয়োজন!\n\nরক্তের গ্রুপ: ${bg}\nপরিমাণ: ${bags}\nরোগীর সমস্যা: ${reason}\nহাসপাতাল: ${hospital}\nযোগাযোগ: ${contact}\n\n— রক্তবন্ধু ভিআইপি ব্লাড ব্যাংক (শাহীন সরকার: 01410214951)`;
+            document.getElementById('post-output-preview').value = postText;
+        }
+
+        function copyEmergencyPost() {
+            const text = document.getElementById('post-output-preview').value;
+            copyTextToClipboard(text, 'জরুরি রক্তের পোস্ট কপি হয়েছে!');
+        }
+
+        function openCertificateModal(donorId) {
+            const d = donorsList.find(item => item.id === donorId);
+            if (!d) return;
+
+            document.getElementById('cert-donor-name').textContent = d.name || 'ডোনারের নাম';
+            document.getElementById('cert-donor-blood').textContent = d.bloodGroup || '—';
+            document.getElementById('cert-donor-count').textContent = `${toBanglaDigits(d.totalDonations || 0)} বার রক্তদান`;
+
+            const issuedDate = new Date();
+            document.getElementById('cert-issued-date').textContent = issuedDate.toLocaleDateString('bn-BD', {
+                day: 'numeric', month: 'long', year: 'numeric'
+            });
+            const safeDonorId = String(d.id || 'DONOR').replace(/[^a-zA-Z0-9-]/g, '').toUpperCase();
+            document.getElementById('cert-certificate-id').textContent = `RB-${safeDonorId}-CERT`;
+
+            const waNum = formatWhatsAppNumber(d.phone);
+            const msg = encodeURIComponent(`প্রিয় ${d.name}, মানবতার সেবায় স্বেচ্ছায় ${toBanglaDigits(d.totalDonations || 0)} বার রক্তদান করায় রক্তবন্ধু ভিআইপি ব্লাড ব্যাংক, শাহীন সরকার 01410214951-এর পক্ষ থেকে আপনাকে আন্তরিক কৃতজ্ঞতা ও অভিনন্দন!`);
+            document.getElementById('cert-share-wa-btn').onclick = () => window.open(`https://wa.me/${waNum}?text=${msg}`, '_blank');
+
+            const modal = document.getElementById('certificate-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function downloadCertificatePDF() {
+            // Android/desktop print dialog থেকে Save as PDF বেছে নেওয়া যাবে।
+            window.print();
+        }
+
+        async function saveCertificateImage() {
+            const card = document.getElementById('certificate-card');
+            if (typeof html2canvas !== 'function') {
+                showToast('ছবি সেভের লাইব্রেরি লোড হয়নি। ইন্টারনেট সংযোগ দিয়ে আবার চেষ্টা করুন।', 'error');
+                return;
+            }
+            try {
+                const canvas = await html2canvas(card, { scale: 2, backgroundColor: '#071426', useCORS: true });
+                const link = document.createElement('a');
+                const donorName = (document.getElementById('cert-donor-name').textContent || 'donor').replace(/[^\w\u0980-\u09FF-]+/g, '_');
+                link.download = `BloodBondhu-Certificate-${donorName}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+                showToast('সার্টিফিকেট PNG ছবি হিসেবে সেভ হয়েছে!', 'success');
+            } catch (err) {
+                console.error('Certificate image save failed:', err);
+                showToast('সার্টিফিকেট ছবি সেভ করা যায়নি। আবার চেষ্টা করুন।', 'error');
+            }
+        }
+
+        function closeCertificateModal() {
+            const modal = document.getElementById('certificate-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function showCloudHelpModal() {
+            const modal = document.getElementById('cloud-help-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeCloudHelpModal() {
+            const modal = document.getElementById('cloud-help-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function exportDonorsCSV() {
+            const headers = ['Name', 'Phone', 'Area', 'Blood Group', 'Alt Phone', 'Last Donation', 'Total Donations', 'Note'];
+            const rows = donorsList.map(d => [
+                `"${(d.name || '').replace(/"/g, '""')}"`,
+                `"${d.phone || ''}"`,
+                `"${(d.area || '').replace(/"/g, '""')}"`,
+                `"${d.bloodGroup || ''}"`,
+                `"${d.altPhone || ''}"`,
+                `"${d.lastDonationDate || ''}"`,
+                d.totalDonations || 0,
+                `"${(d.note || '').replace(/"/g, '""')}"`
+            ].join(','));
+
+            const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `RoktoBondhu_VIP_Donors_${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('এক্সেল ব্যাকআপ (CSV) ডাউনলোড শুরু হয়েছে', 'success');
+        }
+
+        // =================================================================
+        // 10. UTILITY HELPERS
+        // =================================================================
+        function toBanglaDigits(num) {
+            const bn = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+            return String(num).replace(/\d/g, d => bn[d]);
+        }
+
+        function formatBanglaDate(dateStr) {
+            if (!dateStr) return 'এখনো দেননি';
+            const months = ['জানু', 'ফেব্রু', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টে', 'অক্টো', 'নভে', 'ডিসে'];
+            const parts = dateStr.split('-');
+            if (parts.length !== 3) return dateStr;
+            const day = toBanglaDigits(parseInt(parts[2], 10));
+            const month = months[parseInt(parts[1], 10) - 1] || parts[1];
+            const year = toBanglaDigits(parts[0]);
+            return `${day} ${month}, ${year}`;
+        }
+
+        function formatWhatsAppNumber(phone) {
+            const clean = String(phone).replace(/\D/g, '');
+            if (clean.startsWith('880')) return clean;
+            if (clean.startsWith('0')) return '88' + clean;
+            return '880' + clean;
+        }
+
+        function escapeHTML(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function copyTextToClipboard(text, successMsg) {
+            const temp = document.createElement('textarea');
+            temp.value = text;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            showToast(successMsg, 'success');
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bgClass = type === 'success'
+                ? 'bg-emerald-700 text-white border-emerald-500'
+                : type === 'error'
+                    ? 'bg-crimson-700 text-white border-crimson-500'
+                    : 'bg-slate-900 text-white border-slate-700';
+
+            toast.className = `${bgClass} border px-4 py-3 rounded-2xl shadow-xl text-xs font-bold text-center transition-all duration-300`;
+            toast.textContent = message;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-8px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
