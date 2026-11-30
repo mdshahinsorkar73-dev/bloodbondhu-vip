@@ -115,24 +115,24 @@
                 <form id="register-form" onsubmit="handleRegister(event)" class="space-y-3.5">
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">আপনার পুরো নাম <span class="text-crimson-600">*</span></label>
-                        <input type="text" id="reg-name" required placeholder="যেমন: তানভীর আহমেদ" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-crimson-500 focus:bg-white">
+                        <input type="text" id="reg-name" required placeholder="Shahin Sarkar" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-crimson-500 focus:bg-white">
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1">জিমেইল (Gmail) <span class="text-crimson-600">*</span></label>
-                            <input type="email" id="reg-email" required placeholder="example@gmail.com" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-num focus:outline-none focus:border-crimson-500 focus:bg-white">
+                            <input type="email" id="reg-email" required placeholder="shahin.sarkar@gmail.com" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-num focus:outline-none focus:border-crimson-500 focus:bg-white">
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1">মোবাইল নাম্বার <span class="text-crimson-600">*</span></label>
-                            <input type="tel" id="reg-phone" required placeholder="017XXXXXXXX" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-num focus:outline-none focus:border-crimson-500 focus:bg-white">
+                            <input type="tel" id="reg-phone" required placeholder="01753214951" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-num focus:outline-none focus:border-crimson-500 focus:bg-white">
                         </div>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1">গ্রাম / থানা / এলাকা <span class="text-crimson-600">*</span></label>
-                            <input type="text" id="reg-area" required placeholder="যেমন: সোনাডাঙ্গা, খুলনা" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-crimson-500 focus:bg-white">
+                            <input type="text" id="reg-area" required placeholder="যেমন: কোটচাঁদপুর, ঝিনাইদহ" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-crimson-500 focus:bg-white">
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1">ব্লাড গ্রুপ <span class="text-crimson-600">*</span></label>
@@ -540,13 +540,13 @@
 
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">১. ডোনারের নাম *</label>
-                    <input type="text" id="form-donor-name" required placeholder="পূর্ণ নাম লিখুন" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                    <input type="text" id="form-donor-name" required placeholder="Shahin Sarkar" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
                 </div>
 
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">২. মোবাইল নাম্বার *</label>
-                        <input type="tel" id="form-donor-phone" required placeholder="017XXXXXXXX" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-num">
+                        <input type="tel" id="form-donor-phone" required placeholder="01753214951" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-num">
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">৪. ব্লাড গ্রুপ *</label>
@@ -565,7 +565,7 @@
 
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">৩. বাসা / ঠিকানা *</label>
-                    <input type="text" id="form-donor-area" required placeholder="যেমন: সোনাডাঙ্গা, খুলনা" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                    <input type="text" id="form-donor-area" required placeholder="যেমন: কোটচাঁদপুর, ঝিনাইদহ" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
                 </div>
 
                 <div>
@@ -770,8 +770,8 @@
         // =================================================================
         // 2. CONSTANTS & APPLICATION STATE
         // =================================================================
-        // Fixed owner accounts: Super Admin controls admin approvals; Main Admin manages app operations.
-        const SUPER_ADMIN_EMAILS = ['fmzsarkar51@gmail.com', 'mdshahinsorkar73@gmail.com'];
+        // Two permanent Super Admin accounts.
+        const SUPER_ADMIN_EMAILS = ['fmzsarkar51@gmail.com', 'mdshahinsarkar73@gmail.com'];
         const MAIN_ADMIN_EMAILS = [];
         const ADMIN_EMAILS = [...SUPER_ADMIN_EMAILS]; // compatibility
         const BLOOD_GROUPS = ['সব', 'A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'];
@@ -1206,7 +1206,7 @@
 
         function updateAdminApplicationUI() {
             const btn = document.getElementById('admin-application-submit');
-            if (btn && hasAdminAccess()) { btn.disabled = true; btn.textContent = isSuperAdmin ? 'আপনি স্থায়ী Super Admin' : 'আপনি ইতিমধ্যে Admin'; }
+            if (btn && hasAdminAccess()) { btn.disabled = true; btn.textContent = isSuperAdmin ? 'আপনি Super Admin' : isMainAdmin ? 'আপনি Main Admin' : 'আপনি ইতিমধ্যে Admin'; }
         }
 
         async function submitAdminApplication() {
@@ -1291,7 +1291,7 @@
             isAdminMode = true;
             closeSettingsModal();
             activateAdminUI();
-            showToast(isSuperAdmin ? 'Super Admin প্যানেল চালু হয়েছে' : 'Admin প্যানেল চালু হয়েছে', 'success');
+            showToast(isSuperAdmin ? 'Super Admin প্যানেল চালু হয়েছে' : isMainAdmin ? 'Main Admin প্যানেল চালু হয়েছে' : 'Admin প্যানেল চালু হয়েছে', 'success');
         }
 
         function activateAdminUI() {
