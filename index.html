@@ -258,6 +258,9 @@
                     <a href="https://wa.me/8801410214951?text=%E0%A6%86%E0%A6%B8%E0%A6%B8%E0%A6%BE%E0%A6%B2%E0%A6%BE%E0%A6%AE%E0%A7%81%20%E0%A6%86%E0%A6%B2%E0%A6%BE%E0%A6%87%E0%A6%95%E0%A7%81%E0%A6%AE%20%E0%A6%B6%E0%A6%BE%E0%A6%B9%E0%A7%80%E0%A6%A8%20%E0%A6%AD%E0%A6%BE%E0%A6%87%2C%20%E0%A6%9C%E0%A6%B0%E0%A7%81%E0%A6%B0%E0%A6%BF%20%E0%A6%B0%E0%A6%95%E0%A7%8D%E0%A6%A4%E0%A7%87%E0%A6%B0%20%E0%A6%AA%E0%A7%8D%E0%A6%B0%E0%A7%9F%E0%A7%8B%E0%A6%9C%E0%A6%A8%E0%A7%87%20%E0%A6%AF%E0%A7%8B%E0%A6%97%E0%A6%BE%E0%A6%AF%E0%A7%8B%E0%A6%97%20%E0%A6%95%E0%A6%B0%E0%A6%9B%E0%A6%BF%E0%A5%A4" target="_blank" class="flex-1 sm:flex-none px-3.5 py-2 rounded-xl bg-[#25D366] hover:bg-[#20bd5a] text-slate-950 text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm transition active:scale-95">
                         <span>হোয়াটসঅ্যাপ করুন</span>
                     </a>
+                    <a href="https://www.facebook.com/hm.shahin.sarkar" target="_blank" rel="noopener noreferrer" aria-label="Shahin Sarkar Facebook Profile" title="Facebook Profile" class="w-10 h-10 rounded-xl bg-[#1877F2] hover:bg-[#166FE5] text-white flex items-center justify-center shadow-sm transition active:scale-95">
+                        <svg viewBox="0 0 24 24" class="w-5 h-5" fill="currentColor" aria-hidden="true"><path d="M24 12.073C24 5.405 18.627 0 12 0S0 5.405 0 12.073c0 6.019 4.388 11.014 10.125 11.927v-8.437H7.078v-3.49h3.047V9.41c0-3.017 1.792-4.697 4.533-4.697 1.312 0 2.686.236 2.686.236v2.97h-1.513c-1.491 0-1.956.93-1.956 1.886v2.268h3.328l-.532 3.49h-2.796V24C19.612 23.087 24 18.092 24 12.073z"/></svg>
+                    </a>
                 </div>
             </div>
         </div>
@@ -1921,6 +1924,11 @@
         }
 
         function showCloudHelpModal() {
+            // Firebase troubleshooting guide is restricted to Super Admins and approved Admins.
+            if (!hasAdminAccess()) {
+                showToast('এই Firebase নির্দেশিকাটি শুধু Admin-দের জন্য।', 'error');
+                return;
+            }
             const modal = document.getElementById('cloud-help-modal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
