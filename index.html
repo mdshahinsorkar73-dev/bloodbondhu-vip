@@ -71,10 +71,7 @@
         #certificate-modal button { display: none !important; }
       }
     </style>
-<meta name="theme-color" content="#991b1b">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="manifest" href="./manifest.json">
+
 </head>
 <body class="text-slate-800 antialiased selection:bg-crimson-600 selection:text-white">
 
@@ -880,19 +877,42 @@
             setupRealtimeFirestoreListeners();
 
             if (auth) {
-                auth.onAuthStateChanged(async (fbUser) => {
-                    if (fbUser) {
-                        await loadCurrentUserProfile(fbUser);
-                    } else {
-                        currentUser = null;
-                        isAdminMode = false; isSuperAdmin = false; isMainAdmin = false; isApprovedAdmin = false;
-                        if (roleUnsubscribe) roleUnsubscribe(); if (applicationUnsubscribe) applicationUnsubscribe();
-                        if (requestsUnsubscribe) requestsUnsubscribe(); requestsUnsubscribe = null;
-                        privateDonorPhones = {}; privateRequestPhones = {};
-                        document.getElementById('main-app').classList.add('hidden');
-                        document.getElementById('auth-screen').classList.remove('hidden');
-                    }
-                });
+                // Keep Firebase login persistent across app/browser restarts.
+                // The user remains signed in until they explicitly log out,
+                // clear this site's app/browser data, or the session is revoked.
+                auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL)
+                    .then(() => {
+                        auth.onAuthStateChanged(async (fbUser) => {
+                            if (fbUser) {
+                                await loadCurrentUserProfile(fbUser);
+                            } else {
+                                currentUser = null;
+                                isAdminMode = false; isSuperAdmin = false; isMainAdmin = false; isApprovedAdmin = false;
+                                if (roleUnsubscribe) roleUnsubscribe(); if (applicationUnsubscribe) applicationUnsubscribe();
+                                if (requestsUnsubscribe) requestsUnsubscribe(); requestsUnsubscribe = null;
+                                privateDonorPhones = {}; privateRequestPhones = {};
+                                document.getElementById('main-app').classList.add('hidden');
+                                document.getElementById('auth-screen').classList.remove('hidden');
+                            }
+                        });
+                    })
+                    .catch((err) => {
+                        console.error('Firebase persistence setup error:', err);
+                        // Still allow sign-in if persistent storage is unavailable.
+                        auth.onAuthStateChanged(async (fbUser) => {
+                            if (fbUser) {
+                                await loadCurrentUserProfile(fbUser);
+                            } else {
+                                currentUser = null;
+                                isAdminMode = false; isSuperAdmin = false; isMainAdmin = false; isApprovedAdmin = false;
+                                if (roleUnsubscribe) roleUnsubscribe(); if (applicationUnsubscribe) applicationUnsubscribe();
+                                if (requestsUnsubscribe) requestsUnsubscribe(); requestsUnsubscribe = null;
+                                privateDonorPhones = {}; privateRequestPhones = {};
+                                document.getElementById('main-app').classList.add('hidden');
+                                document.getElementById('auth-screen').classList.remove('hidden');
+                            }
+                        });
+                    });
             } else {
                 document.getElementById('auth-screen').classList.remove('hidden');
             }
@@ -2126,14 +2146,6 @@
                 setTimeout(() => toast.remove(), 300);
             }, 3000);
         }
-    </script>
-    <script>
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./service-worker.js")
-      .catch((error) => console.error("SW error:", error));
-  });
-}
     </script>
 </body>
 </html>
