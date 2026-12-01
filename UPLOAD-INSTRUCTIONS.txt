@@ -1,0 +1,13 @@
+BloodBondhu VIP - PWA Step 1
+
+Upload these FOUR files to the ROOT of the GitHub repository:
+- manifest.json
+- service-worker.js
+- icon-192.png
+- icon-512.png
+
+All four files should be beside index.html, not inside a new folder.
+
+After these four files are uploaded, we will edit the existing index.html in the next step to connect the manifest and service worker.
+
+The current live helpline has already been verified as 01753214951.
